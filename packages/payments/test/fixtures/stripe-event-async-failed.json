@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "body": {
+    "id": "evt_1QxFixtureAsyncFailed",
+    "object": "event",
+    "api_version": "2026-11-18.endive",
+    "created": 1765548300,
+    "livemode": false,
+    "type": "checkout.session.async_payment_failed",
+    "data": {
+      "object": {
+        "id": "cs_test_a1FixtureSession",
+        "object": "checkout.session",
+        "client_reference_id": "0195a4c2-7b1e-7000-8000-000000000003",
+        "metadata": {},
+        "payment_intent": { "id": "pi_3QxFixtureIntent" },
+        "payment_status": "unpaid",
+        "status": "complete",
+        "livemode": false
+      }
+    }
+  }
+}

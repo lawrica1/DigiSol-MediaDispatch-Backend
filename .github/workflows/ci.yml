@@ -1,0 +1,52 @@
+# DigiSol MediaDispatch CI. Until a GitHub repository exists this runs locally with infra/scripts/ci-local.sh (same steps, same order).
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request: {}
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TEST_PG_ADMIN_URL: postgresql://postgres:devpass@localhost:5432/postgres
+      E2E_PG_ADMIN_URL: postgresql://postgres:devpass@localhost:5432/postgres
+      DATABASE_MIGRATION_URL: postgresql://postgres:devpass@localhost:5432/mediadispatch
+      NEXT_TELEMETRY_DISABLED: '1'
+      TURBO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 26.15.0, cache: pnpm }
+      - name: Services (PostgreSQL + TimescaleDB, Redis, S3 storage, ClamAV) as in local development
+        run: docker compose -f infra/docker-compose.dev.yml up -d --wait postgres redis storage clamav
+      - run: pnpm install --frozen-lockfile
+      - name: Secrets scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm format:check
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Unit tests with coverage
+        run: pnpm test
+      - name: Integration tests (RLS, auth, team, strong auth) against real PostgreSQL
+        run: pnpm test:integration
+      - name: OpenAPI document is up to date
+        run: |
+          pnpm --filter @md/api openapi
+          git diff --exit-code docs/openapi/openapi.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            apps/*/coverage
+            packages/*/coverage

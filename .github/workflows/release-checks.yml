@@ -1,0 +1,34 @@
+# Release checks: the security scans.
+# Same as `RELEASE=1 infra/scripts/ci-local.sh` on the build machine. Run by hand before tagging a release.
+name: release-checks
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+
+jobs:
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 26.15.0, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Semgrep rules (pinned clone of the community rules)
+        run: |
+          python3 -m pip install --user semgrep==1.189.0
+          git clone --depth 1 https://github.com/semgrep/semgrep-rules /tmp/semgrep-rules
+      - name: Build the production images
+        run: IMAGE_TAG=ci infra/prod/build-images.sh
+      - name: Scans (pnpm audit, gitleaks, Semgrep, Trivy for code and images)
+        env:
+          SEMGREP: semgrep
+          SEMGREP_RULES_DIR: /tmp/semgrep-rules
+          IMAGES: mediadispatch-migrate:ci mediadispatch-api:ci mediadispatch-web:ci mediadispatch-worker:ci
+          OUT: scan-reports
+        run: mkdir -p scan-reports && bash infra/scripts/security-scans.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: scans, path: scan-reports }

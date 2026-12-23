@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "body": {
+    "id": "evt_1QxFixtureOther",
+    "object": "event",
+    "api_version": "2026-11-18.endive",
+    "created": 1765549300,
+    "livemode": false,
+    "type": "customer.created",
+    "data": { "object": { "id": "cus_1", "object": "customer" } }
+  }
+}

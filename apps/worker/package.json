@@ -1,0 +1,42 @@
+{
+  "name": "@md/worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "node --watch --env-file-if-exists=../../.env dist/main.js",
+    "start": "node dist/main.js",
+    "test": "vitest run --coverage",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@md/connectors": "workspace:*",
+    "@md/core": "workspace:*",
+    "@md/db": "workspace:*",
+    "@md/engage": "workspace:*",
+    "fflate": "^0.8.2",
+    "@md/publishing": "workspace:*",
+    "bullmq": "^6.7.13",
+    "ioredis": "^6.1.1",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7",
+    "@md/media": "workspace:*",
+    "@md/studio": "workspace:*",
+    "@md/admin": "workspace:*",
+    "@md/growth": "workspace:*",
+    "@md/payments": "workspace:*",
+    "@md/sms": "workspace:*"
+  },
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2",
+    "sharp": "^0.35.6"
+  }
+}

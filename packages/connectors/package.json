@@ -1,0 +1,33 @@
+{
+  "name": "@md/connectors",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Connector SDK and the 11 Release-1 platform connectors (no SDKs: plain HTTPS through an injected fetch)",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "eslint ."
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

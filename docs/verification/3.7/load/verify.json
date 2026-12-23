@@ -1,0 +1,11 @@
+{
+  "runAt": "2026-12-13T04:28:00.000Z",
+  "total": 10000,
+  "byStatus": {
+    "published": 10000
+  },
+  "lost": 0,
+  "firstPublishedAt": "2026-12-13T04:28:00.158Z",
+  "lastPublishedAt": "2026-12-13T04:29:52.788Z",
+  "secondsFromRunAtToLast": 113
+}

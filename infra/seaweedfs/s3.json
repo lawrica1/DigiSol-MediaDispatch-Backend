@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "md-dev",
+      "credentials": [{ "accessKey": "mddevaccess", "secretKey": "mddevsecret-not-for-production" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

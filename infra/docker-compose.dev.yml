@@ -1,0 +1,52 @@
+# Local development and CI stack. Production is in infra/prod (see the DID and docs/runbooks).
+name: mediadispatch-dev
+services:
+  postgres:
+    image: timescale/timescaledb:2.24.0-pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpass}
+      POSTGRES_DB: mediadispatch
+    ports: ['127.0.0.1:5432:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U postgres'], interval: 5s, timeout: 3s, retries: 20 }
+  redis:
+    image: redis:7.4-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports: ['127.0.0.1:6379:6379']
+    volumes: [redisdata:/data]
+    healthcheck: { test: ['CMD', 'redis-cli', 'ping'], interval: 5s, timeout: 3s, retries: 20 }
+  loki:
+    # Log search as in production; on 3102 because the E2E web server uses 3100.
+    image: grafana/loki:3.6.0
+    command: ['-config.file=/etc/loki/local-config.yaml']
+    ports: ['127.0.0.1:3102:3100']
+  mailpit:
+    # Catches every email locally (sign-up, reset, magic link, invitations) at http://localhost:8025
+    image: axllent/mailpit:v1.28
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+  storage:
+    # S3-compatible object storage standing in for Cloudflare R2 (MinIO no longer publishes community images).
+    image: chrislusf/seaweedfs:4.57
+    command:
+      [
+        'server',
+        '-s3',
+        '-s3.config=/etc/seaweedfs/s3.json',
+        '-dir=/data',
+        '-volume.max=0',
+        '-master.volumeSizeLimitMB=256',
+      ]
+    ports: ['127.0.0.1:8333:8333']
+    volumes: ['./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro', 's3data:/data']
+  clamav:
+    # Virus scanning for every upload (clamd INSTREAM on 3310); freshclam updates signatures inside the container.
+    image: clamav/clamav:1.5
+    ports: ['127.0.0.1:3310:3310']
+    volumes: ['./clamav/clamd.conf:/etc/clamav/clamd.conf:ro', 'clamdb:/var/lib/clamav']
+    healthcheck:
+      { test: ['CMD', 'clamdcheck.sh'], interval: 10s, timeout: 5s, retries: 30, start_period: 120s }
+volumes:
+  pgdata: {}
+  s3data: {}
+  clamdb: {}
+  redisdata: {}

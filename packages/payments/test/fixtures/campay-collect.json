@@ -1,0 +1,4 @@
+{
+  "status": 200,
+  "body": { "reference": "bcedde9b-62a7-4421-96ac-2e6179552a1a", "ussd_code": "*126#", "operator": "MTN" }
+}

@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "body": {
+    "reference": "bcedde9b-62a7-4421-96ac-2e6179552a1a",
+    "status": "SUCCESSFUL",
+    "amount": 25,
+    "currency": "XAF",
+    "operator": "MTN",
+    "code": "CP201027T00005",
+    "operator_reference": "1880106956",
+    "external_reference": "0195a4c2-7b1e-7000-8000-000000000001"
+  }
+}

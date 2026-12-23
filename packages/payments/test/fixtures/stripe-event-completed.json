@@ -1,0 +1,27 @@
+{
+  "status": 200,
+  "body": {
+    "id": "evt_1QxFixtureCompleted",
+    "object": "event",
+    "api_version": "2026-11-18.endive",
+    "created": 1765544700,
+    "livemode": false,
+    "pending_webhooks": 1,
+    "type": "checkout.session.completed",
+    "data": {
+      "object": {
+        "id": "cs_test_a1FixtureSession",
+        "object": "checkout.session",
+        "amount_total": 15000,
+        "currency": "xaf",
+        "client_reference_id": "0195a4c2-7b1e-7000-8000-000000000003",
+        "metadata": { "paymentId": "0195a4c2-7b1e-7000-8000-000000000003" },
+        "mode": "payment",
+        "payment_intent": "pi_3QxFixtureIntent",
+        "payment_status": "paid",
+        "status": "complete",
+        "livemode": false
+      }
+    }
+  }
+}

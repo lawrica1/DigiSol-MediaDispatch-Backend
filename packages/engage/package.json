@@ -1,0 +1,31 @@
+{
+  "name": "@md/engage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plan, engage, measure: Cameroon holidays, recurring posts, best times, messaging windows, Boost & Paid Ads state machine, approval workflows, guest review links, inbox SLAs, analytics and report files",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "write-excel-file": "^4.1.13"
+  },
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,21 @@
+2026-12-13T04:27:15.765Z {"queued":10000}
+2026-12-13T04:27:31.841Z {"queued":10000}
+2026-12-13T04:27:47.918Z {"queued":10000}
+2026-12-13T04:28:04.107Z {"publishing":6,"published":232,"queued":9762}
+2026-12-13T04:28:20.329Z {"publishing":5,"published":1629,"queued":8366}
+2026-12-13T04:28:36.502Z {"publishing":4,"published":3041,"queued":6955}
+2026-12-13T04:28:52.751Z {"publishing":3,"published":4472,"queued":5525}
+2026-12-13T04:29:08.932Z {"publishing":4,"published":5965,"queued":4031}
+2026-12-13T04:29:25.208Z {"publishing":5,"published":7534,"queued":2461}
+2026-12-13T04:29:41.520Z {"publishing":4,"published":8949,"queued":1047}
+{
+  "runAt": "2026-12-13T04:28:00.000Z",
+  "total": 10000,
+  "byStatus": {
+    "published": 10000
+  },
+  "lost": 0,
+  "firstPublishedAt": "2026-12-13T04:28:00.158Z",
+  "lastPublishedAt": "2026-12-13T04:29:52.788Z",
+  "secondsFromRunAtToLast": 113
+}

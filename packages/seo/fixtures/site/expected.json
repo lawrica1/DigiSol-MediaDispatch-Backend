@@ -1,0 +1,30 @@
+{
+  "site": "https://mboa-foods.demo.example/",
+  "pages": 10,
+  "issues": [
+    { "code": "meta_description_missing", "url": "/menu/" },
+    { "code": "h1_multiple", "url": "/menu/" },
+    { "code": "img_alt_missing", "url": "/menu/" },
+    { "code": "title_duplicate", "url": "/menu/" },
+    { "code": "title_duplicate", "url": "/offers" },
+    { "code": "title_too_long", "url": "/about" },
+    { "code": "invalid_structured_data", "url": "/about" },
+    { "code": "meta_description_duplicate", "url": "/about" },
+    { "code": "meta_description_duplicate", "url": "/contact" },
+    { "code": "viewport_missing", "url": "/contact" },
+    { "code": "og_missing", "url": "/contact" },
+    { "code": "title_missing", "url": "/blog/" },
+    { "code": "lang_missing", "url": "/blog/" },
+    { "code": "noindex", "url": "/blog/jollof-week" },
+    { "code": "canonical_to_error", "url": "/blog/jollof-week" },
+    { "code": "mixed_content", "url": "/blog/jollof-week" },
+    { "code": "h1_missing", "url": "/blog/jollof-week" },
+    { "code": "large_page", "url": "/big" },
+    { "code": "broken_internal_link", "url": "/" },
+    { "code": "page_error", "url": "/missing-page" },
+    { "code": "page_error", "url": "/blog/jollof" },
+    { "code": "redirect_chain", "url": "/old-offers" },
+    { "code": "blocked_by_robots", "url": "/admin/" }
+  ],
+  "notes": "Seeded problems in the sample site. /big is generated (1.2 MB page). /old-offers -> /offers-2025 -> /offers is a two-hop redirect chain. /blog/jollof (canonical target) does not exist."
+}

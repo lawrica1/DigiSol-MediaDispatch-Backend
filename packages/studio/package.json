@@ -1,0 +1,45 @@
+{
+  "name": "@md/studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Creative and Video Studio work done by the worker: upload scanning and promotion, design export in headless Chromium, low-bandwidth encodes, AI image hook, video storyboards, scenes, voice, music, captions and renders",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./plan": {
+      "types": "./dist/plan.d.ts",
+      "default": "./dist/plan.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "eslint .",
+    "test:integration": "vitest run -c vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@md/core": "workspace:*",
+    "@md/creative-library": "workspace:*",
+    "@md/db": "workspace:*",
+    "@md/media": "workspace:*",
+    "@md/publishing": "workspace:*",
+    "fflate": "^0.8.2",
+    "ioredis": "^6.1.1",
+    "playwright-core": "1.65.2",
+    "zod": "^4.6.7",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

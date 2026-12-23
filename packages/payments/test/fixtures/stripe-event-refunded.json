@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "body": {
+    "id": "evt_1QxFixtureRefunded",
+    "object": "event",
+    "api_version": "2026-11-18.endive",
+    "created": 1765549300,
+    "livemode": false,
+    "type": "charge.refunded",
+    "data": {
+      "object": {
+        "id": "ch_3QxFixtureCharge",
+        "object": "charge",
+        "amount": 15000,
+        "amount_refunded": 15000,
+        "refunded": true,
+        "currency": "xaf",
+        "payment_intent": "pi_3QxFixtureIntent",
+        "metadata": { "paymentId": "0195a4c2-7b1e-7000-8000-000000000003" }
+      }
+    }
+  }
+}

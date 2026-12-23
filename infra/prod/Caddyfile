@@ -1,0 +1,51 @@
+# Edge for DigiSol MediaDispatch. With Cloudflare Tunnel, SITE_ADDRESS stays ":80" (the tunnel terminates TLS);
+# on a directly exposed server set SITE_ADDRESS to the host name and Caddy obtains the certificate itself.
+{
+	admin off
+	servers {
+		# Cloudflare and the tunnel sit in front; only trust their hops for the client address.
+		trusted_proxies static private_ranges
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+	request_body {
+		max_size 600MB
+	}
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# API (JSON, webhooks, server-sent events) straight to the API replicas.
+	handle /api/* {
+		reverse_proxy {
+			dynamic a api 4000
+			lb_policy least_conn
+			health_uri /api/healthz
+			health_interval 10s
+			flush_interval -1
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# Everything else is the web app (it sets its own content security policy).
+	handle {
+		reverse_proxy {
+			dynamic a web 3000
+			lb_policy least_conn
+			health_uri /en/login
+			health_interval 15s
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

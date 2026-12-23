@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "body": {
+    "id": "evt_1QxFixtureExpired",
+    "object": "event",
+    "api_version": "2026-11-18.endive",
+    "created": 1765548300,
+    "livemode": false,
+    "type": "checkout.session.expired",
+    "data": {
+      "object": {
+        "id": "cs_test_a1FixtureSession",
+        "object": "checkout.session",
+        "amount_total": 15000,
+        "currency": "xaf",
+        "client_reference_id": "0195a4c2-7b1e-7000-8000-000000000003",
+        "metadata": { "paymentId": "0195a4c2-7b1e-7000-8000-000000000003" },
+        "payment_intent": null,
+        "payment_status": "unpaid",
+        "status": "expired",
+        "livemode": false
+      }
+    }
+  }
+}

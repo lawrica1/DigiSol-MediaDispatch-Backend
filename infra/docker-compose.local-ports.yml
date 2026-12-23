@@ -1,0 +1,7 @@
+# Local-only port remap: 5432, 1025 and 8025 are taken by other projects on this machine.
+# Use: docker compose -f infra/docker-compose.dev.yml -f infra/docker-compose.local-ports.yml up -d
+services:
+  postgres:
+    ports: !override ['127.0.0.1:5442:5432']
+  mailpit:
+    ports: !override ['127.0.0.1:1035:1025', '127.0.0.1:8035:8025']

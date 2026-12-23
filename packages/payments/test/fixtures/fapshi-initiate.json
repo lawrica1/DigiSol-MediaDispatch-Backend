@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "message": "Request successful",
+    "link": "https://sandbox.fapshi.com/checkout?transId=Ab12Cd34",
+    "transId": "Ab12Cd34",
+    "dateInitiated": "2026-12-12T13:05:11.214Z"
+  }
+}

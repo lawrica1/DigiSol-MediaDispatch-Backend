@@ -1,0 +1,2255 @@
+// DigiSol MediaDispatch · database schema (design pack v1.0 SDD data model)
+// Conventions: UUIDv7 ids (uuid_generate_v7() defined in migration 0001), snake_case tables and columns,
+// tenant_id on every tenant-scoped table (Row-Level Security in migration 0002), created_at/updated_at/created_by,
+// deleted_at (soft delete) on user-facing tables. Money in integer minor units.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum TenantStatus {
+  active
+  suspended
+  read_only
+  closed
+}
+
+enum WorkspaceType {
+  internal
+  client
+}
+
+enum RoleName {
+  super_admin
+  tenant_owner
+  workspace_admin
+  marketing_manager
+  content_creator
+  community_manager
+  analyst
+  client_reviewer
+}
+
+enum AuthTokenType {
+  magic_link
+  password_reset
+  email_verify
+}
+
+enum Platform {
+  facebook
+  instagram
+  whatsapp
+  x
+  tiktok
+  linkedin
+  youtube
+  threads
+  pinterest
+  telegram
+  google_business
+}
+
+enum ChannelHealth {
+  connected
+  expiring
+  reconnect_needed
+  permission_missing
+  rate_limited
+  platform_outage
+}
+
+enum PostStatus {
+  draft
+  in_review
+  approved
+  scheduled
+  queued
+  publishing
+  published
+  partially_published
+  failed
+  cancelled
+}
+
+enum VersionStatus {
+  draft
+  ready
+  blocked
+  queued
+  publishing
+  published
+  failed
+  handoff_pending
+}
+
+enum JobStatus {
+  pending
+  running
+  succeeded
+  failed_retryable
+  failed_permanent
+  cancelled
+  held
+}
+
+enum CampaignGoal {
+  awareness
+  traffic
+  leads
+  sales
+  engagement
+}
+
+enum CampaignStatus {
+  planning
+  active
+  paused
+  completed
+  archived
+}
+
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+  changes_requested
+  cancelled
+}
+
+enum MediaKind {
+  image
+  video
+  audio
+  document
+}
+
+enum ScanStatus {
+  pending
+  clean
+  infected
+  failed
+}
+
+enum InboxKind {
+  comment
+  direct_message
+  whatsapp
+  mention
+  review
+}
+
+enum ThreadStatus {
+  open
+  pending
+  closed
+}
+
+enum Direction {
+  inbound
+  outbound
+}
+
+enum ConsentChannel {
+  whatsapp
+  sms
+  email
+}
+
+enum ConsentStatus {
+  granted
+  revoked
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  grace
+  read_only
+  cancelled
+}
+
+enum InvoiceStatus {
+  draft
+  open
+  paid
+  void
+  overdue
+}
+
+enum PaymentProvider {
+  campay
+  fapshi
+  stripe
+}
+
+enum PaymentMethod {
+  mtn_momo
+  orange_money
+  card
+}
+
+enum PaymentStatus {
+  initiated
+  pending
+  succeeded
+  failed
+  expired
+  refunded
+}
+
+enum CreditKind {
+  ai
+  x_api
+  sms
+  whatsapp
+  seo
+  video
+}
+
+enum NotificationSeverity {
+  info
+  warning
+  critical
+}
+
+enum ActorType {
+  user
+  guest
+  system
+  api_key
+  super_admin
+}
+
+// ───────────────────────────── Tenancy and identity ─────────────────────────────
+
+model Tenant {
+  id              String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  name            String
+  slug            String       @unique
+  status          TenantStatus @default(active)
+  country         String       @default("CM") @db.Char(2)
+  defaultLocale   String       @default("en") @map("default_locale")
+  defaultCurrency String       @default("XAF") @map("default_currency") @db.Char(3)
+  timezone        String       @default("Africa/Douala")
+  isPlatformOwner Boolean      @default(false) @map("is_platform_owner")
+  xMonthlyCapUsd  Decimal      @default(25) @map("x_monthly_cap_usd") @db.Decimal(10, 2)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy       String?      @map("created_by") @db.Uuid
+  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  workspaces    Workspace[]
+  memberships   Membership[]
+  key           TenantKey?
+  subscriptions Subscription[]
+
+  @@map("tenants")
+}
+
+/// Per-tenant data-encryption key, itself encrypted with the master key held outside the database (envelope encryption).
+model TenantKey {
+  tenantId     String   @id @map("tenant_id") @db.Uuid
+  encryptedKey Bytes    @map("encrypted_key")
+  keyVersion   Int      @default(1) @map("key_version")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_keys")
+}
+
+model Workspace {
+  id             String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String        @map("tenant_id") @db.Uuid
+  name           String
+  slug           String
+  type           WorkspaceType
+  division       String?
+  costCentre     String?       @map("cost_centre")
+  clientName     String?       @map("client_name")
+  timezone       String        @default("Africa/Douala")
+  locale         String        @default("en")
+  videoBudgetXaf Int           @default(50000) @map("video_budget_xaf")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy      String?       @map("created_by") @db.Uuid
+  deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  memberships Membership[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@map("workspaces")
+}
+
+model User {
+  id               String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  email            String    @unique
+  name             String
+  passwordHash     String?   @map("password_hash")
+  locale           String    @default("en")
+  phoneE164        String?   @map("phone_e164")
+  emailVerifiedAt  DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  totpSecretEnc    Bytes?    @map("totp_secret_enc")
+  totpEnabledAt    DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  totpLastCounter  Int?      @map("totp_last_counter")
+  isSuperAdmin     Boolean   @default(false) @map("is_super_admin")
+  failedLoginCount Int       @default(0) @map("failed_login_count")
+  lockedUntil      DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz(3)
+  quietHours       Json?     @map("quiet_hours")
+  timezone         String    @default("Africa/Douala")
+  /// "dmy" | "mdy" | "ymd"
+  dateFormat       String    @default("dmy") @map("date_format")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy        String?   @map("created_by") @db.Uuid
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  memberships   Membership[]
+  sessions      Session[]
+  authTokens    AuthToken[]
+  webauthn      WebauthnCredential[]
+  recoveryCodes RecoveryCode[]
+  identities    OAuthIdentity[]
+
+  @@map("users")
+}
+
+/// A user's role in a tenant. workspace_id NULL means the role applies to every workspace of the tenant.
+model Membership {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  workspaceId String?  @map("workspace_id") @db.Uuid
+  role        RoleName
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, workspaceId, role])
+  @@index([userId])
+  @@index([tenantId])
+  @@map("memberships")
+}
+
+/// Reference table mirrored from @md/core ROLES (seeded); kept so reports and audits can join on role metadata.
+model Role {
+  name        RoleName @id
+  label       String
+  description String
+  rank        Int
+
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  key         String @id
+  description String
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  role          RoleName   @map("role")
+  permissionKey String     @map("permission_key")
+  roleRef       Role       @relation(fields: [role], references: [name], onDelete: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([role, permissionKey])
+  @@map("role_permissions")
+}
+
+model Invitation {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String?   @map("workspace_id") @db.Uuid
+  email       String
+  role        RoleName
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+
+  @@index([tenantId])
+  @@map("invitations")
+}
+
+/// Refresh-token session. Tokens rotate on every use; reuse of a rotated token revokes the whole family.
+model Session {
+  id                         String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  userId                     String    @map("user_id") @db.Uuid
+  tenantId                   String?   @map("tenant_id") @db.Uuid
+  familyId                   String    @map("family_id") @db.Uuid
+  refreshTokenHash           String    @unique @map("refresh_token_hash")
+  mfaVerified                Boolean   @default(false) @map("mfa_verified")
+  /// "totp" | "recovery" | "webauthn" — Super Admin console requires "webauthn" (hardware key)
+  mfaMethod                  String?   @map("mfa_method")
+  webauthnChallenge          String?   @map("webauthn_challenge")
+  webauthnChallengeExpiresAt DateTime? @map("webauthn_challenge_expires_at") @db.Timestamptz(3)
+  userAgent                  String?   @map("user_agent")
+  ip                         String?
+  deviceName                 String?   @map("device_name")
+  lastUsedAt                 DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  expiresAt                  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt                  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById               String?   @map("replaced_by_id") @db.Uuid
+  /// Set when DigiSol staff open a read-only, time-boxed impersonation session.
+  impersonationId            String?   @map("impersonation_id") @db.Uuid
+  createdAt                  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+model AuthToken {
+  id        String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  type      AuthTokenType
+  tokenHash String        @unique @map("token_hash")
+  expiresAt DateTime      @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?     @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_tokens")
+}
+
+model RecoveryCode {
+  id        String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+model WebauthnCredential {
+  id           String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  credentialId String    @unique @map("credential_id")
+  publicKey    Bytes     @map("public_key")
+  counter      BigInt    @default(0)
+  transports   String[]
+  name         String    @default("Security key")
+  lastUsedAt   DateTime? @map("last_used_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webauthn_credentials")
+}
+
+/// Link between a user and a social sign-in identity (Google, Microsoft, Facebook), keyed on the provider subject.
+model OAuthIdentity {
+  id         String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  provider   String
+  subject    String
+  email      String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime @default(now()) @map("last_used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+  @@map("oauth_identities")
+}
+
+// ───────────────────────────── Brand ─────────────────────────────
+
+model BrandKit {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  name        String
+  isDefault   Boolean   @default(false) @map("is_default")
+  colours     Json      @default("[]")
+  fonts       Json      @default("[]")
+  voice       Json      @default("{}")
+  rules       Json      @default("{}")
+  bannedWords String[]  @map("banned_words")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  assets BrandAsset[]
+
+  @@index([tenantId, workspaceId])
+  @@map("brand_kits")
+}
+
+model BrandAsset {
+  id           String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  brandKitId   String   @map("brand_kit_id") @db.Uuid
+  mediaAssetId String   @map("media_asset_id") @db.Uuid
+  role         String
+  minSizePx    Int?     @map("min_size_px")
+  clearSpace   Float?   @map("clear_space")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?  @map("created_by") @db.Uuid
+
+  brandKit BrandKit @relation(fields: [brandKitId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("brand_assets")
+}
+
+// ───────────────────────────── Channels ─────────────────────────────
+
+model Channel {
+  id                String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId          String        @map("tenant_id") @db.Uuid
+  workspaceId       String        @map("workspace_id") @db.Uuid
+  platform          Platform
+  externalAccountId String        @map("external_account_id")
+  name              String
+  handle            String?
+  avatarUrl         String?       @map("avatar_url")
+  health            ChannelHealth @default(connected)
+  healthDetail      String?       @map("health_detail")
+  scopes            String[]
+  capabilities      Json          @default("{}")
+  postingRules      Json          @default("{}") @map("posting_rules")
+  tokenExpiresAt    DateTime?     @map("token_expires_at") @db.Timestamptz(3)
+  lastHealthAt      DateTime?     @map("last_health_at") @db.Timestamptz(3)
+  inboxSync         Json          @default("{}") @map("inbox_sync")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy         String?       @map("created_by") @db.Uuid
+  deletedAt         DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  token    ChannelToken?
+  versions PostVersion[]
+
+  @@unique([workspaceId, platform, externalAccountId])
+  @@index([tenantId])
+  @@map("channels")
+}
+
+/// OAuth tokens encrypted with AES-256-GCM using the tenant data key (never stored in clear).
+model ChannelToken {
+  id         String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  channelId  String   @unique @map("channel_id") @db.Uuid
+  ciphertext Bytes
+  iv         Bytes
+  authTag    Bytes    @map("auth_tag")
+  keyVersion Int      @map("key_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("channel_tokens")
+}
+
+/// Platform limits encoded from official docs, with the source URL and the date it was checked.
+model PlatformLimit {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  platform  Platform
+  key       String
+  value     Json
+  sourceUrl String   @map("source_url")
+  checkedAt DateTime @map("checked_at") @db.Date
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([platform, key])
+  @@map("platform_limits")
+}
+
+// ───────────────────────────── Content and publishing ─────────────────────────────
+
+model MasterPost {
+  id           String     @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  workspaceId  String     @map("workspace_id") @db.Uuid
+  campaignId   String?    @map("campaign_id") @db.Uuid
+  title        String?
+  body         String     @default("")
+  link         String?
+  hashtags     String[]
+  mentions     String[]
+  location     Json?
+  locationId   String?    @map("location_id") @db.Uuid
+  cta          String?
+  status       PostStatus @default(draft)
+  aiAssisted   Boolean    @default(false) @map("ai_assisted")
+  aiDisclosure Boolean    @default(false) @map("ai_disclosure")
+  revision     Int        @default(1)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?    @map("created_by") @db.Uuid
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  versions  PostVersion[]
+  media     PostMedia[]
+  events    PostEvent[]
+  schedules Schedule[]
+  campaign  Campaign?     @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, workspaceId, status])
+  @@map("master_posts")
+}
+
+model PostVersion {
+  id           String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String        @map("tenant_id") @db.Uuid
+  masterPostId String        @map("master_post_id") @db.Uuid
+  channelId    String        @map("channel_id") @db.Uuid
+  platform     Platform
+  body         String        @default("")
+  options      Json          @default("{}")
+  linked       Boolean       @default(true)
+  status       VersionStatus @default(draft)
+  preflight    Json          @default("[]")
+  externalId   String?       @map("external_id")
+  externalUrl  String?       @map("external_url")
+  publishedAt  DateTime?     @map("published_at") @db.Timestamptz(3)
+  lastError    Json?         @map("last_error")
+  costUsd      Decimal?      @map("cost_usd") @db.Decimal(10, 4)
+  revision     Int           @default(1)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?       @map("created_by") @db.Uuid
+
+  masterPost MasterPost   @relation(fields: [masterPostId], references: [id], onDelete: Cascade)
+  channel    Channel      @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  jobs       PublishJob[]
+
+  @@unique([masterPostId, channelId])
+  @@index([tenantId])
+  @@map("post_versions")
+}
+
+model PostMedia {
+  id            String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  masterPostId  String   @map("master_post_id") @db.Uuid
+  postVersionId String?  @map("post_version_id") @db.Uuid
+  mediaAssetId  String   @map("media_asset_id") @db.Uuid
+  position      Int      @default(0)
+  crop          Json?
+  altText       String?  @map("alt_text")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy     String?  @map("created_by") @db.Uuid
+
+  masterPost MasterPost @relation(fields: [masterPostId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, masterPostId])
+  @@map("post_media")
+}
+
+/// Append-only state transitions of posts and versions (pipeline events pushed live to the UI).
+model PostEvent {
+  id            String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  masterPostId  String    @map("master_post_id") @db.Uuid
+  postVersionId String?   @map("post_version_id") @db.Uuid
+  type          String
+  fromStatus    String?   @map("from_status")
+  toStatus      String?   @map("to_status")
+  actorId       String?   @map("actor_id") @db.Uuid
+  actorType     ActorType @default(user) @map("actor_type")
+  data          Json      @default("{}")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  masterPost MasterPost @relation(fields: [masterPostId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, masterPostId, createdAt])
+  @@map("post_events")
+}
+
+model Schedule {
+  id           String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  masterPostId String   @map("master_post_id") @db.Uuid
+  runAt        DateTime @map("run_at") @db.Timestamptz(3)
+  timezone     String   @default("Africa/Douala")
+  recurrence   String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?  @map("created_by") @db.Uuid
+
+  masterPost MasterPost @relation(fields: [masterPostId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, runAt])
+  @@index([runAt, active])
+  @@map("schedules")
+}
+
+/// Durable publish job. idempotency_key = version id + revision, so a retried job never creates a second post.
+model PublishJob {
+  id             String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  postVersionId  String    @map("post_version_id") @db.Uuid
+  idempotencyKey String    @unique @map("idempotency_key")
+  status         JobStatus @default(pending)
+  attempt        Int       @default(0)
+  nextRunAt      DateTime  @default(now()) @map("next_run_at") @db.Timestamptz(3)
+  lockedAt       DateTime? @map("locked_at") @db.Timestamptz(3)
+  lastError      Json?     @map("last_error")
+  externalId     String?   @map("external_id")
+  pending        Json?
+  firstAttemptAt DateTime? @map("first_attempt_at") @db.Timestamptz(3)
+  revision       Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  postVersion PostVersion @relation(fields: [postVersionId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextRunAt])
+  @@index([tenantId])
+  @@index([postVersionId])
+  @@map("publish_jobs")
+}
+
+// ───────────────────────────── Campaigns and approvals ─────────────────────────────
+
+model Campaign {
+  id          String         @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String         @map("tenant_id") @db.Uuid
+  workspaceId String         @map("workspace_id") @db.Uuid
+  name        String
+  goal        CampaignGoal
+  status      CampaignStatus @default(planning)
+  startDate   DateTime       @map("start_date") @db.Date
+  endDate     DateTime       @map("end_date") @db.Date
+  budgetMinor BigInt         @default(0) @map("budget_minor")
+  currency    String         @default("XAF") @db.Char(3)
+  audience    Json           @default("{}")
+  offerCode   String?        @map("offer_code")
+  description String?
+  ownerId     String?        @map("owner_id") @db.Uuid
+  kpis        Json           @default("{}")
+  channels    String[]       @default([])
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?        @map("created_by") @db.Uuid
+  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  posts    MasterPost[]
+  variants CampaignVariant[]
+
+  @@index([tenantId, workspaceId])
+  @@map("campaigns")
+}
+
+model CampaignVariant {
+  id           String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  campaignId   String   @map("campaign_id") @db.Uuid
+  name         String
+  masterPostId String?  @map("master_post_id") @db.Uuid
+  isWinner     Boolean  @default(false) @map("is_winner")
+  stats        Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?  @map("created_by") @db.Uuid
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("campaign_variants")
+}
+
+model ApprovalWorkflow {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  name        String
+  steps       Json
+  appliesTo   Json     @default("{}") @map("applies_to")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  @@index([tenantId, workspaceId])
+  @@map("approval_workflows")
+}
+
+model Approval {
+  id           String         @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String         @map("tenant_id") @db.Uuid
+  masterPostId String         @map("master_post_id") @db.Uuid
+  workflowId   String?        @map("workflow_id") @db.Uuid
+  status       ApprovalStatus @default(pending)
+  currentStep  Int            @default(0) @map("current_step")
+  postRevision Int            @map("post_revision")
+  dueAt        DateTime?      @map("due_at") @db.Timestamptz(3)
+  remindedAt   DateTime?      @map("reminded_at") @db.Timestamptz(3)
+  workspaceId  String?        @map("workspace_id") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?        @map("created_by") @db.Uuid
+
+  steps ApprovalStep[]
+
+  @@index([tenantId, masterPostId])
+  @@map("approvals")
+}
+
+model ApprovalStep {
+  id              String          @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId        String          @map("tenant_id") @db.Uuid
+  approvalId      String          @map("approval_id") @db.Uuid
+  position        Int
+  approverRole    RoleName?       @map("approver_role")
+  approverUserId  String?         @map("approver_user_id") @db.Uuid
+  guestEmail      String?         @map("guest_email")
+  reviewTokenHash String?         @unique @map("review_token_hash")
+  linkExpiresAt   DateTime?       @map("link_expires_at") @db.Timestamptz(3)
+  linkRevokedAt   DateTime?       @map("link_revoked_at") @db.Timestamptz(3)
+  guestName       String?         @map("guest_name")
+  decision        ApprovalStatus?
+  decidedAt       DateTime?       @map("decided_at") @db.Timestamptz(3)
+  decidedBy       String?         @map("decided_by") @db.Uuid
+  comment         String?
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  approval Approval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("approval_steps")
+}
+
+model Comment {
+  id         String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  entityType String    @map("entity_type")
+  entityId   String    @map("entity_id") @db.Uuid
+  parentId   String?   @map("parent_id") @db.Uuid
+  body       String
+  authorId   String?   @map("author_id") @db.Uuid
+  guestName  String?   @map("guest_name")
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy  String?   @map("created_by") @db.Uuid
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([tenantId, entityType, entityId])
+  @@map("comments")
+}
+
+// ───────────────────────────── Creative ─────────────────────────────
+
+model Design {
+  id           String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  workspaceId  String    @map("workspace_id") @db.Uuid
+  name         String
+  templateId   String?   @map("template_id") @db.Uuid
+  formatId     String    @map("format_id")
+  document     Json
+  thumbnailKey String?   @map("thumbnail_key")
+  brandCheck   Json      @default("[]") @map("brand_check")
+  version      Int       @default(1)
+  templateCode String?   @map("template_code")
+  campaign     String?
+  status       String    @default("draft")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by") @db.Uuid
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  versions DesignVersion[]
+
+  @@index([tenantId, workspaceId])
+  @@index([workspaceId, updatedAt(sort: Desc)], map: "designs_workspace_updated_idx")
+  @@map("designs")
+}
+
+model DesignVersion {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  designId  String   @map("design_id") @db.Uuid
+  version   Int
+  document  Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String?  @map("created_by") @db.Uuid
+
+  design Design @relation(fields: [designId], references: [id], onDelete: Cascade)
+
+  @@unique([designId, version])
+  @@index([tenantId])
+  @@map("design_versions")
+}
+
+/// tenant_id NULL = a DigiSol library master (220 masters, read-only to tenants); otherwise a tenant template.
+model Template {
+  id        String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String?   @map("tenant_id") @db.Uuid
+  code      String
+  name      String
+  unit      String
+  activity  String
+  version   String
+  status    String    @default("released")
+  data      Json
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?   @map("created_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, code, version])
+  @@index([unit, activity])
+  @@map("templates")
+}
+
+model MediaAsset {
+  id             String     @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String     @map("tenant_id") @db.Uuid
+  workspaceId    String     @map("workspace_id") @db.Uuid
+  folderId       String?    @map("folder_id") @db.Uuid
+  kind           MediaKind
+  mime           String
+  bytes          BigInt
+  width          Int?
+  height         Int?
+  durationMs     Int?       @map("duration_ms")
+  storageKey     String     @unique @map("storage_key")
+  checksum       String
+  scanStatus     ScanStatus @default(pending) @map("scan_status")
+  source         String     @default("upload")
+  aiGenerated    Boolean    @default(false) @map("ai_generated")
+  isPlaceholder  Boolean    @default(false) @map("is_placeholder")
+  altText        String?    @map("alt_text")
+  rights         Json       @default("{}")
+  rightsExpireAt DateTime?  @map("rights_expire_at") @db.Timestamptz(3)
+  originalName   String?    @map("original_name")
+  quarantineKey  String?    @map("quarantine_key")
+  thumbKey       String?    @map("thumb_key")
+  scanDetail     String?    @map("scan_detail")
+  c2pa           Boolean    @default(false)
+  designId       String?    @map("design_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy      String?    @map("created_by") @db.Uuid
+  deletedAt      DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  folder Folder?         @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  tags   MediaAssetTag[]
+
+  @@index([tenantId, workspaceId])
+  @@index([workspaceId, createdAt(sort: Desc)], map: "media_assets_workspace_created_idx")
+  @@map("media_assets")
+}
+
+model Folder {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  parentId    String?   @map("parent_id") @db.Uuid
+  name        String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  assets MediaAsset[]
+
+  @@index([tenantId, workspaceId])
+  @@map("folders")
+}
+
+model Tag {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?  @map("created_by") @db.Uuid
+
+  assets MediaAssetTag[]
+
+  @@unique([tenantId, name])
+  @@map("tags")
+}
+
+model MediaAssetTag {
+  tenantId     String @map("tenant_id") @db.Uuid
+  mediaAssetId String @map("media_asset_id") @db.Uuid
+  tagId        String @map("tag_id") @db.Uuid
+
+  asset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  tag   Tag        @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([mediaAssetId, tagId])
+  @@index([tenantId])
+  @@map("media_asset_tags")
+}
+
+enum RenderStatus {
+  queued
+  running
+  done
+  failed
+  blocked
+}
+
+model RenderJob {
+  id          String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String       @map("tenant_id") @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  designId    String?      @map("design_id") @db.Uuid
+  videoId     String?      @map("video_id") @db.Uuid
+  kind        String
+  request     Json
+  status      RenderStatus @default(queued)
+  progress    Int          @default(0)
+  outputs     Json         @default("[]")
+  checks      Json         @default("[]")
+  error       Json?
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?      @map("created_by") @db.Uuid
+  finishedAt  DateTime?    @map("finished_at") @db.Timestamptz(3)
+
+  @@index([tenantId, workspaceId, createdAt(sort: Desc)], map: "render_jobs_tenant_workspace_idx")
+  @@index([designId], map: "render_jobs_design_idx")
+  @@map("render_jobs")
+}
+
+model VideoProject {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  name        String
+  brief       Json
+  script      Json      @default("{\"scenes\":[]}")
+  settings    Json      @default("{}")
+  status      String    @default("draft")
+  spentXaf    Int       @default(0) @map("spent_xaf")
+  checks      Json      @default("[]")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([tenantId, workspaceId, updatedAt(sort: Desc)], map: "video_projects_tenant_workspace_idx")
+  @@map("video_projects")
+}
+
+model GenerationCharge {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  videoId     String?  @map("video_id") @db.Uuid
+  kind        String
+  provider    String
+  units       Decimal  @db.Decimal(12, 3)
+  credits     Int
+  costXaf     Int      @map("cost_xaf")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  @@index([workspaceId, createdAt], map: "generation_charges_month_idx")
+  @@map("generation_charges")
+}
+
+// ───────────────────────────── Inbox and contacts ─────────────────────────────
+
+model InboxThread {
+  id               String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId         String       @map("tenant_id") @db.Uuid
+  workspaceId      String       @map("workspace_id") @db.Uuid
+  channelId        String       @map("channel_id") @db.Uuid
+  kind             InboxKind
+  externalThreadId String       @map("external_thread_id")
+  contactId        String?      @map("contact_id") @db.Uuid
+  subject          String?
+  status           ThreadStatus @default(open)
+  assigneeId       String?      @map("assignee_id") @db.Uuid
+  slaDueAt         DateTime?    @map("sla_due_at") @db.Timestamptz(3)
+  windowExpiresAt  DateTime?    @map("window_expires_at") @db.Timestamptz(3)
+  priority         String       @default("normal")
+  externalObjectId String?      @map("external_object_id")
+  unread           Int          @default(0)
+  lastMessageAt    DateTime     @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy        String?      @map("created_by") @db.Uuid
+
+  messages InboxMessage[]
+
+  @@unique([channelId, externalThreadId])
+  @@index([tenantId, workspaceId, status])
+  @@map("inbox_threads")
+}
+
+model InboxMessage {
+  id               String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  threadId         String    @map("thread_id") @db.Uuid
+  direction        Direction
+  externalId       String?   @map("external_id")
+  body             String
+  attachments      Json      @default("[]")
+  authorName       String?   @map("author_name")
+  /// Platform user id of the person who wrote it (the recipient when we answer a direct message).
+  authorExternalId String?   @map("author_external_id")
+  sentById         String?   @map("sent_by_id") @db.Uuid
+  sentAt           DateTime  @map("sent_at") @db.Timestamptz(3)
+  status           String    @default("received")
+  template         String?
+  costMinor        BigInt    @default(0) @map("cost_minor")
+  error            Json?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  thread InboxThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@unique([threadId, externalId])
+  @@index([tenantId])
+  @@map("inbox_messages")
+}
+
+model SavedReply {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  title       String
+  body        String
+  locale      String    @default("en")
+  shortcut    String?
+  kinds       String[]  @default([])
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([tenantId, workspaceId])
+  @@map("saved_replies")
+}
+
+model Contact {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  name        String?
+  phoneE164   String?   @map("phone_e164")
+  email       String?
+  locale      String    @default("fr")
+  region      String?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  consents Consent[]
+  lists    ContactListMember[]
+
+  @@unique([workspaceId, phoneE164])
+  @@index([tenantId, workspaceId])
+  @@map("contacts")
+}
+
+model ContactList {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  name        String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  members ContactListMember[]
+
+  @@index([tenantId, workspaceId])
+  @@map("contact_lists")
+}
+
+model ContactListMember {
+  tenantId  String   @map("tenant_id") @db.Uuid
+  listId    String   @map("list_id") @db.Uuid
+  contactId String   @map("contact_id") @db.Uuid
+  addedAt   DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+
+  list    ContactList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  contact Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([listId, contactId])
+  @@index([tenantId])
+  @@map("contact_list_members")
+}
+
+/// Consent evidence (Law 2010/021, Law 2024/017, WhatsApp opt-in rules). Revocation is a new row state, never a delete.
+model Consent {
+  id         String         @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String         @map("tenant_id") @db.Uuid
+  contactId  String         @map("contact_id") @db.Uuid
+  channel    ConsentChannel
+  status     ConsentStatus
+  source     String
+  evidence   Json           @default("{}")
+  capturedAt DateTime       @map("captured_at") @db.Timestamptz(3)
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy  String?        @map("created_by") @db.Uuid
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, contactId, channel])
+  @@map("consents")
+}
+
+// ───────────────────────────── Measure ─────────────────────────────
+
+/// Time-series metrics (TimescaleDB hypertable on `time` when the extension is present; see migration 0003).
+model Metric {
+  id            String   @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  time          DateTime @db.Timestamptz(3)
+  tenantId      String   @map("tenant_id") @db.Uuid
+  channelId     String   @map("channel_id") @db.Uuid
+  postVersionId String?  @map("post_version_id") @db.Uuid
+  workspaceId   String?  @map("workspace_id") @db.Uuid
+  name          String
+  value         Float
+
+  @@id([id, time])
+  @@index([tenantId, channelId, name, time])
+  @@map("metrics")
+}
+
+model Report {
+  id           String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  workspaceId  String    @map("workspace_id") @db.Uuid
+  name         String
+  definition   Json
+  format       String    @default("pdf")
+  scheduleCron String?   @map("schedule_cron")
+  recipients   String[]
+  lastRunAt    DateTime? @map("last_run_at") @db.Timestamptz(3)
+  nextRunAt    DateTime? @map("next_run_at") @db.Timestamptz(3)
+  locale       String    @default("en")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by") @db.Uuid
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([tenantId, workspaceId])
+  @@map("reports")
+}
+
+// ───────────────────────────── AI and credits ─────────────────────────────
+
+model AiRequest {
+  id           String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  userId       String?  @map("user_id") @db.Uuid
+  capability   String
+  provider     String
+  model        String
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  costMicros   BigInt   @default(0) @map("cost_micros")
+  credits      Int      @default(0)
+  status       String
+  latencyMs    Int?     @map("latency_ms")
+  byoKey       Boolean  @default(false) @map("byo_key")
+  input        Json?
+  output       Json?
+  issues       Json     @default("[]")
+  error        String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, workspaceId, createdAt(sort: Desc)], map: "ai_requests_ws_idx")
+  @@map("ai_requests")
+}
+
+/// Credit ledger for AI, X API posts, SMS, WhatsApp, SEO data and video (SDD "ai_credits", generalised).
+model CreditLedger {
+  id           String     @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  workspaceId  String?    @map("workspace_id") @db.Uuid
+  kind         CreditKind
+  delta        Int
+  balanceAfter Int        @map("balance_after")
+  reason       String
+  refType      String?    @map("ref_type")
+  refId        String?    @map("ref_id")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String?    @map("created_by") @db.Uuid
+
+  @@index([tenantId, kind, createdAt])
+  @@map("ai_credits")
+}
+
+// ───────────────────────────── Notifications ─────────────────────────────
+
+model Notification {
+  id          String               @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String               @map("tenant_id") @db.Uuid
+  userId      String               @map("user_id") @db.Uuid
+  type        String
+  severity    NotificationSeverity @default(info)
+  title       String
+  body        String
+  link        String?
+  event       String?
+  workspaceId String?              @map("workspace_id") @db.Uuid
+  readAt      DateTime?            @map("read_at") @db.Timestamptz(3)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, userId, readAt])
+  @@map("notifications")
+}
+
+model NotificationRule {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  workspaceId String?  @map("workspace_id") @db.Uuid
+  event       String
+  channels    String[]
+  recipients  Json     @default("{}")
+  quietHours  Json?    @map("quiet_hours")
+  critical    Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  @@index([tenantId, event])
+  @@map("notification_rules")
+}
+
+model NotificationDelivery {
+  id             String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  notificationId String?   @map("notification_id") @db.Uuid
+  channel        String
+  recipient      String
+  provider       String?
+  status         String
+  providerRef    String?   @map("provider_ref")
+  error          String?
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, createdAt])
+  @@map("notification_deliveries")
+}
+
+// ───────────────────────────── Billing ─────────────────────────────
+
+model Plan {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  code      String   @unique
+  name      String
+  prices    Json
+  limits    Json
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                 String             @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId           String             @map("tenant_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  status             SubscriptionStatus @default(trialing)
+  interval           String             @default("month")
+  currency           String             @default("XAF") @db.Char(3)
+  currentPeriodStart DateTime           @map("current_period_start") @db.Timestamptz(3)
+  currentPeriodEnd   DateTime           @map("current_period_end") @db.Timestamptz(3)
+  graceUntil         DateTime?          @map("grace_until") @db.Timestamptz(3)
+  provider           PaymentProvider?
+  externalId         String?            @map("external_id")
+  cancelAt           DateTime?          @map("cancel_at") @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy          String?            @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan   Plan   @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("subscriptions")
+}
+
+model Invoice {
+  id            String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String        @map("tenant_id") @db.Uuid
+  workspaceId   String?       @map("workspace_id") @db.Uuid
+  number        String
+  sequence      Int
+  status        InvoiceStatus @default(open)
+  currency      String        @db.Char(3)
+  subtotalMinor BigInt        @map("subtotal_minor")
+  taxMinor      BigInt        @default(0) @map("tax_minor")
+  totalMinor    BigInt        @map("total_minor")
+  lines         Json
+  dueAt         DateTime      @map("due_at") @db.Timestamptz(3)
+  paidAt        DateTime?     @map("paid_at") @db.Timestamptz(3)
+  pdfKey        String?       @map("pdf_key")
+  kind          String        @default("credits")
+  taxRate       Decimal       @default(0) @map("tax_rate") @db.Decimal(5, 2)
+  buyer         Json          @default("{}")
+  seller        Json          @default("{}")
+  sandbox       Boolean       @default(false)
+  locale        String        @default("en")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy     String?       @map("created_by") @db.Uuid
+
+  payments Payment[]
+
+  @@unique([tenantId, sequence])
+  @@unique([tenantId, number])
+  @@map("invoices")
+}
+
+model Payment {
+  id             String          @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String          @map("tenant_id") @db.Uuid
+  invoiceId      String?         @map("invoice_id") @db.Uuid
+  provider       PaymentProvider
+  method         PaymentMethod
+  status         PaymentStatus   @default(initiated)
+  amountMinor    BigInt          @map("amount_minor")
+  currency       String          @db.Char(3)
+  idempotencyKey String          @unique @map("idempotency_key")
+  externalRef    String?         @map("external_ref")
+  payerPhone     String?         @map("payer_phone")
+  checkoutUrl    String?         @map("checkout_url")
+  failureReason  String?         @map("failure_reason")
+  expiresAt      DateTime?       @map("expires_at") @db.Timestamptz(3)
+  settledAt      DateTime?       @map("settled_at") @db.Timestamptz(3)
+  providerData   Json            @default("{}") @map("provider_data")
+  attempts       Json            @default("[]")
+  reviewReason   String?         @map("review_reason")
+  sandbox        Boolean         @default(false)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy      String?         @map("created_by") @db.Uuid
+
+  invoice Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  events  PaymentEvent[]
+
+  @@unique([provider, externalRef])
+  @@index([tenantId, status])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id         String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  paymentId  String   @map("payment_id") @db.Uuid
+  type       String
+  fromStatus String?  @map("from_status")
+  toStatus   String?  @map("to_status")
+  payload    Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, paymentId])
+  @@map("payment_events")
+}
+
+// ───────────────────────────── Integration and platform ─────────────────────────────
+
+/// Inbound webhooks (platforms, payment providers). Stored before processing; (provider, event_id) makes them idempotent.
+model WebhookIn {
+  id             String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String?   @map("tenant_id") @db.Uuid
+  provider       String
+  eventId        String    @map("event_id")
+  signatureValid Boolean   @map("signature_valid")
+  headers        Json      @default("{}")
+  payload        Json
+  receivedAt     DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt    DateTime? @map("processed_at") @db.Timestamptz(3)
+  error          String?
+
+  @@unique([provider, eventId])
+  @@map("webhooks_in")
+}
+
+model WebhookOut {
+  id        String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  url       String
+  secretEnc Bytes     @map("secret_enc")
+  events    String[]
+  active    Boolean   @default(true)
+  description    String    @default("")
+  failingSince   DateTime? @map("failing_since") @db.Timestamptz(3)
+  disabledReason String?   @map("disabled_reason")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?   @map("created_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  deliveries WebhookDelivery[]
+
+  @@index([tenantId])
+  @@map("webhooks_out")
+}
+
+/// One message sent (or to be sent) to one endpoint, with its latest attempt.
+model WebhookDelivery {
+  id              String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  endpointId      String    @map("endpoint_id") @db.Uuid
+  messageId       String    @map("message_id")
+  eventType       String    @map("event_type")
+  payload         Json
+  /// "pending" | "delivered" | "failed" | "gave_up"
+  status          String    @default("pending")
+  attempts        Int       @default(0)
+  responseStatus  Int?      @map("response_status")
+  responseSnippet String?   @map("response_snippet")
+  error           String?
+  durationMs      Int?      @map("duration_ms")
+  nextAttemptAt   DateTime? @map("next_attempt_at") @db.Timestamptz(3)
+  deliveredAt     DateTime? @map("delivered_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  endpoint WebhookOut @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@unique([endpointId, messageId], map: "webhook_deliveries_msg_key")
+  @@index([endpointId, createdAt(sort: Desc)], map: "webhook_deliveries_endpoint_idx")
+  @@map("webhook_deliveries")
+}
+
+/// Export or deletion request for a person, a contact or the whole organisation (Law 2024/017).
+model DataRequest {
+  id                String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  /// "export" | "deletion"
+  kind              String
+  /// "user" | "contact" | "tenant"
+  subjectType       String    @map("subject_type")
+  subjectId         String?   @map("subject_id") @db.Uuid
+  subjectLabel      String    @map("subject_label")
+  /// "pending" | "cooling_off" | "processing" | "done" | "failed" | "cancelled"
+  status            String    @default("pending")
+  reason            String    @default("")
+  requestedBy       String    @map("requested_by") @db.Uuid
+  dueAt             DateTime  @map("due_at") @db.Timestamptz(3)
+  notBefore         DateTime? @map("not_before") @db.Timestamptz(3)
+  resultKey         String?   @map("result_key")
+  resultExpiresAt   DateTime? @map("result_expires_at") @db.Timestamptz(3)
+  summary           Json      @default("{}")
+  certificateKey    String?   @map("certificate_key")
+  certificateSha256 String?   @map("certificate_sha256")
+  error             String?
+  completedAt       DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, createdAt(sort: Desc)], map: "data_requests_tenant_idx")
+  @@map("data_requests")
+}
+
+/// Read-only, time-boxed (30 min max) access by DigiSol staff to an organisation.
+model Impersonation {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  adminUserId String    @map("admin_user_id") @db.Uuid
+  reason      String
+  sessionId   String?   @map("session_id") @db.Uuid
+  startedAt   DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz(3)
+
+  @@index([tenantId, startedAt(sort: Desc)], map: "impersonations_tenant_idx")
+  @@map("impersonations")
+}
+
+model SupportTicket {
+  id         String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  number     Int       @unique(map: "support_tickets_number_key") @default(autoincrement())
+  subject    String
+  /// "question" | "problem" | "billing" | "data_request" | "other"
+  category   String    @default("question")
+  /// "low" | "normal" | "high" | "urgent"
+  priority   String    @default("normal")
+  /// "open" | "waiting_on_customer" | "waiting_on_digisol" | "closed"
+  status     String    @default("open")
+  createdBy  String    @map("created_by") @db.Uuid
+  assigneeId String?   @map("assignee_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
+
+  messages SupportMessage[]
+
+  @@index([tenantId, createdAt(sort: Desc)], map: "support_tickets_tenant_idx")
+  @@index([status, updatedAt(sort: Desc)], map: "support_tickets_status_idx")
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  ticketId  String   @map("ticket_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  fromStaff Boolean  @default(false) @map("from_staff")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt], map: "support_messages_ticket_idx")
+  @@map("support_messages")
+}
+
+/// Platform-wide connector app credentials, sealed with the master key (Super Admin only).
+model PlatformCredential {
+  key       String   @id
+  valueEnc  Bytes    @map("value_enc")
+  last4     String
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@map("platform_credentials")
+}
+
+model ApiKey {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String?   @map("workspace_id") @db.Uuid
+  name        String
+  prefix      String    @unique
+  keyHash     String    @map("key_hash")
+  scopes      String[]
+  /// "org" (Security › API Keys) | "personal" (Settings › Developer API)
+  kind        String    @default("org")
+  userId      String?   @map("user_id") @db.Uuid
+  lastUsedAt  DateTime? @map("last_used_at") @db.Timestamptz(3)
+  lastUsedIp  String?   @map("last_used_ip")
+  expiresAt   DateTime? @map("expires_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+
+  @@index([tenantId])
+  @@map("api_keys")
+}
+
+/// Append-only audit trail (UPDATE and DELETE are blocked by trigger in migration 0002). Also shipped to Loki.
+model AuditLog {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String?   @map("tenant_id") @db.Uuid
+  workspaceId String?   @map("workspace_id") @db.Uuid
+  actorId     String?   @map("actor_id") @db.Uuid
+  actorType   ActorType @map("actor_type")
+  action      String
+  entityType  String?   @map("entity_type")
+  entityId    String?   @map("entity_id")
+  ip          String?
+  userAgent   String?   @map("user_agent")
+  requestId   String?   @map("request_id")
+  data        Json      @default("{}")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_log")
+}
+
+model FeatureFlag {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  key         String
+  tenantId    String?  @map("tenant_id") @db.Uuid
+  enabled     Boolean  @default(false)
+  rollout     Int      @default(100)
+  description String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  @@unique([key, tenantId])
+  @@map("feature_flags")
+}
+
+// ───────────────────────────── Plan, engage, measure (3.4) ─────────────────────────────
+
+enum BoostStatus {
+  draft
+  pending_approval
+  approved
+  rejected
+  running
+  paused
+  completed
+  failed
+  cancelled
+}
+
+/// Boost & Paid Ads. Two different people: the requester can never approve (database check).
+model AdBoost {
+  id            String      @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String      @map("tenant_id") @db.Uuid
+  workspaceId   String      @map("workspace_id") @db.Uuid
+  campaignId    String?     @map("campaign_id") @db.Uuid
+  postVersionId String      @map("post_version_id") @db.Uuid
+  channelId     String      @map("channel_id") @db.Uuid
+  objective     String
+  budgetMinor   BigInt      @map("budget_minor")
+  currency      String      @default("XAF") @db.Char(3)
+  startAt       DateTime    @map("start_at") @db.Timestamptz(3)
+  endAt         DateTime    @map("end_at") @db.Timestamptz(3)
+  audience      Json        @default("{}")
+  status        BoostStatus @default(draft)
+  requestedBy   String      @map("requested_by") @db.Uuid
+  requestedAt   DateTime?   @map("requested_at") @db.Timestamptz(3)
+  approvedBy    String?     @map("approved_by") @db.Uuid
+  approvedAt    DateTime?   @map("approved_at") @db.Timestamptz(3)
+  decisionNote  String?     @map("decision_note")
+  external      Json        @default("{}")
+  spendMinor    BigInt      @default(0) @map("spend_minor")
+  results       Json        @default("{}")
+  error         Json?
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, workspaceId, createdAt(sort: Desc)], map: "ad_boosts_workspace_idx")
+  @@index([campaignId], map: "ad_boosts_campaign_idx")
+  @@map("ad_boosts")
+}
+
+/// Holidays and events. Rows without a tenant are the shared country tables.
+model CalendarEvent {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String?   @map("tenant_id") @db.Uuid
+  workspaceId String?   @map("workspace_id") @db.Uuid
+  country     String?   @db.Char(2)
+  date        DateTime  @db.Date
+  nameEn      String    @map("name_en")
+  nameFr      String    @map("name_fr")
+  kind        String    @default("event")
+  estimated   Boolean   @default(false)
+  confirmedBy String?   @map("confirmed_by") @db.Uuid
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+
+  @@index([tenantId, date], map: "calendar_events_tenant_date_idx")
+  @@map("calendar_events")
+}
+
+model TimeSlot {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  channelId   String   @map("channel_id") @db.Uuid
+  weekday     Int      @db.SmallInt
+  minute      Int      @db.SmallInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  @@unique([channelId, weekday, minute], map: "time_slots_uniq")
+  @@index([tenantId, workspaceId], map: "time_slots_workspace_idx")
+  @@map("time_slots")
+}
+
+model RecurringPost {
+  id           String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  workspaceId  String    @map("workspace_id") @db.Uuid
+  masterPostId String    @map("master_post_id") @db.Uuid
+  rule         Json
+  nextRunAt    DateTime? @map("next_run_at") @db.Timestamptz(3)
+  lastRunAt    DateTime? @map("last_run_at") @db.Timestamptz(3)
+  runs         Int       @default(0)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by") @db.Uuid
+
+  @@map("recurring_posts")
+}
+
+model ReportRun {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  reportId    String?   @map("report_id") @db.Uuid
+  format      String
+  status      String    @default("queued")
+  storageKey  String?   @map("storage_key")
+  sizeBytes   Int?      @map("size_bytes")
+  error       Json?
+  trigger     String    @default("manual")
+  definition  Json?
+  name        String?
+  locale      String    @default("en")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  @@index([tenantId, workspaceId, createdAt(sort: Desc)], map: "report_runs_workspace_idx")
+  @@map("report_runs")
+}
+
+model Competitor {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  name        String
+  handles     Json      @default("{}")
+  snapshots   Json      @default("[]")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([tenantId, workspaceId], map: "competitors_workspace_idx")
+  @@map("competitors")
+}
+
+model NotificationPref {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  event     String
+  channels  String[] @default(["in_app"])
+  digest    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, userId, event], map: "notification_prefs_uniq")
+  @@map("notification_prefs")
+}
+
+model ClientContract {
+  id            String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  name          String
+  startDate     DateTime  @map("start_date") @db.Date
+  endDate       DateTime? @map("end_date") @db.Date
+  retainerMinor BigInt    @default(0) @map("retainer_minor")
+  currency      String    @default("XAF") @db.Char(3)
+  cycle         String    @default("monthly")
+  hoursIncluded Int       @default(0) @map("hours_included")
+  status        String    @default("active")
+  notes         String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy     String?   @map("created_by") @db.Uuid
+
+  @@index([tenantId, workspaceId], map: "client_contracts_workspace_idx")
+  @@map("client_contracts")
+}
+
+model TimeEntry {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  date        DateTime @db.Date
+  minutes     Int
+  activity    String
+  campaignId  String?  @map("campaign_id") @db.Uuid
+  billable    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, workspaceId, date], map: "time_entries_workspace_idx")
+  @@map("time_entries")
+}
+
+/// Ad spend ledger (append-only for the app role).
+model AdSpendEntry {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  date        DateTime @db.Date
+  platform    String
+  amountMinor BigInt   @map("amount_minor")
+  currency    String   @default("XAF") @db.Char(3)
+  campaignId  String?  @map("campaign_id") @db.Uuid
+  boostId     String?  @map("boost_id") @db.Uuid
+  source      String   @default("manual")
+  note        String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  @@index([tenantId, workspaceId, date], map: "ad_spend_entries_workspace_idx")
+  @@map("ad_spend_entries")
+}
+
+// ───────────────────────────── Billing (3.5) ─────────────────────────────
+
+/// Platform credit-pack price list (reference data). sample = indicative prices, payable only in sandbox mode.
+model CreditPack {
+  id        String     @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  code      String     @unique
+  kind      CreditKind
+  credits   Int
+  prices    Json       @default("{}")
+  sample    Boolean    @default(true)
+  active    Boolean    @default(true)
+  sort      Int        @default(0)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("credit_packs")
+}
+
+/// Saved mobile money numbers. Cards are never stored here (Stripe Checkout holds them).
+model SavedPaymentMethod {
+  id        String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String        @map("tenant_id") @db.Uuid
+  method    PaymentMethod
+  label     String
+  phoneE164 String        @map("phone_e164")
+  isDefault Boolean       @default(false) @map("is_default")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?       @map("created_by") @db.Uuid
+
+  @@unique([tenantId, phoneE164], map: "payment_methods_phone_key")
+  @@map("payment_methods")
+}
+
+model BillingProfile {
+  tenantId         String   @id @map("tenant_id") @db.Uuid
+  legalName        String   @map("legal_name")
+  address          String?
+  email            String?
+  taxId            String?  @map("tax_id")
+  locale           String   @default("en")
+  lowBalanceAlerts Boolean  @default(true) @map("low_balance_alerts")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy        String?  @map("updated_by") @db.Uuid
+
+  @@map("billing_profiles")
+}
+
+// ───────────────────────────── SMS (3.5) ─────────────────────────────
+
+model SmsBroadcast {
+  id           String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  workspaceId  String    @map("workspace_id") @db.Uuid
+  listId       String    @map("list_id") @db.Uuid
+  body         String
+  locale       String    @default("fr")
+  status       String    @default("queued")
+  counts       Json      @default("{}")
+  credits      Int       @default(0)
+  scheduledFor DateTime? @map("scheduled_for") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by") @db.Uuid
+
+  messages SmsMessage[]
+
+  @@index([tenantId, workspaceId, createdAt(sort: Desc)], map: "sms_broadcasts_ws_idx")
+  @@map("sms_broadcasts")
+}
+
+model SmsMessage {
+  id           String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  workspaceId  String    @map("workspace_id") @db.Uuid
+  broadcastId  String?   @map("broadcast_id") @db.Uuid
+  contactId    String?   @map("contact_id") @db.Uuid
+  toE164       String    @map("to_e164")
+  body         String
+  kind         String    @default("marketing")
+  status       String    @default("queued")
+  provider     String?
+  providerRef  String?   @map("provider_ref")
+  segments     Int       @default(1)
+  credits      Int       @default(0)
+  error        String?
+  attempts     Json      @default("[]")
+  scheduledFor DateTime? @map("scheduled_for") @db.Timestamptz(3)
+  sentAt       DateTime? @map("sent_at") @db.Timestamptz(3)
+  deliveredAt  DateTime? @map("delivered_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by") @db.Uuid
+
+  broadcast SmsBroadcast? @relation(fields: [broadcastId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, workspaceId, createdAt(sort: Desc)], map: "sms_messages_ws_idx")
+  @@index([broadcastId], map: "sms_messages_broadcast_idx")
+  @@index([toE164, createdAt(sort: Desc)], map: "sms_messages_to_idx")
+  @@map("sms_messages")
+}
+
+// ───────────────────────────── Audience & Geo (3.5) ─────────────────────────────
+
+model Location {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  name        String
+  kind        String    @default("branch")
+  address     String
+  city        String?
+  region      String?
+  lat         Float?
+  lng         Float?
+  phoneE164   String?   @map("phone_e164")
+  hours       Json      @default("{}")
+  placeId     String?   @map("place_id")
+  public      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("locations")
+}
+
+model GeoTarget {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  campaignId  String   @unique(map: "geo_targets_campaign_key") @map("campaign_id") @db.Uuid
+  regions     String[] @default([])
+  cities      String[] @default([])
+  locationId  String?  @map("location_id") @db.Uuid
+  radiusKm    Int?     @map("radius_km")
+  languages   String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  @@map("geo_targets")
+}
+
+// ───────────────────────────── AI Hub (3.5) ─────────────────────────────
+
+/// Bring-your-own provider keys, sealed with the tenant data key. Only last4 is readable.
+model AiProviderKey {
+  id         String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  provider   String
+  ciphertext Bytes
+  iv         Bytes
+  authTag    Bytes     @map("auth_tag")
+  keyVersion Int       @default(1) @map("key_version")
+  last4      String
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String?   @map("created_by") @db.Uuid
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  @@map("ai_provider_keys")
+}
+
+model Prompt {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String?   @map("workspace_id") @db.Uuid
+  title       String
+  capability  String
+  body        String
+  language    String    @default("en")
+  platform    String?
+  tags        String[]  @default([])
+  uses        Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("prompts")
+}
+
+// ───────────────────────────── SEO & Discoverability (3.5) ─────────────────────────────
+
+model SeoSite {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  url         String
+  brand       String
+  competitors String[]  @default([])
+  language    String    @default("fr")
+  sample      Boolean   @default(false)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  crawls   SeoCrawl[]
+  keywords SeoKeyword[]
+  tasks    SeoTask[]
+  checks   AiVisibilityCheck[]
+
+  @@map("seo_sites")
+}
+
+model SeoCrawl {
+  id         String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  siteId     String    @map("site_id") @db.Uuid
+  status     String    @default("queued")
+  pages      Int       @default(0)
+  score      Int?
+  summary    Json      @default("{}")
+  pageSpeed  Json?     @map("page_speed")
+  error      String?
+  startedAt  DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String?   @map("created_by") @db.Uuid
+
+  site   SeoSite    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  issues SeoIssue[]
+
+  @@index([siteId, createdAt(sort: Desc)], map: "seo_crawls_site_idx")
+  @@map("seo_crawls")
+}
+
+model SeoIssue {
+  id       String  @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId String  @map("tenant_id") @db.Uuid
+  crawlId  String  @map("crawl_id") @db.Uuid
+  code     String
+  severity String
+  url      String
+  detail   String?
+
+  crawl SeoCrawl @relation(fields: [crawlId], references: [id], onDelete: Cascade)
+
+  @@index([crawlId, severity], map: "seo_issues_crawl_idx")
+  @@map("seo_issues")
+}
+
+model SeoKeyword {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  siteId      String   @map("site_id") @db.Uuid
+  keyword     String
+  language    String   @default("fr")
+  volume      Int?
+  competition String?
+  cpcUsd      Decimal? @map("cpc_usd") @db.Decimal(8, 2)
+  trend       Json     @default("[]")
+  tracked     Boolean  @default(false)
+  source      String   @default("sandbox")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  site     SeoSite      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  rankings SeoRanking[]
+
+  @@unique([siteId, keyword, language], map: "seo_keywords_site_kw_key")
+  @@map("seo_keywords")
+}
+
+model SeoRanking {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  keywordId String   @map("keyword_id") @db.Uuid
+  checkedAt DateTime @map("checked_at") @db.Timestamptz(3)
+  position  Int?
+  url       String?
+  source    String   @default("sandbox")
+
+  keyword SeoKeyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@index([keywordId, checkedAt(sort: Desc)], map: "seo_rankings_kw_idx")
+  @@map("seo_rankings")
+}
+
+model SeoTask {
+  id         String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  siteId     String    @map("site_id") @db.Uuid
+  title      String
+  issueCode  String?   @map("issue_code")
+  url        String?
+  status     String    @default("open")
+  priority   String    @default("medium")
+  assigneeId String?   @map("assignee_id") @db.Uuid
+  dueDate    DateTime? @map("due_date") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy  String?   @map("created_by") @db.Uuid
+
+  site SeoSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, status], map: "seo_tasks_site_idx")
+  @@map("seo_tasks")
+}
+
+model AiVisibilityCheck {
+  id            String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  siteId        String   @map("site_id") @db.Uuid
+  question      String
+  language      String   @default("fr")
+  answer        String
+  brandPosition Int?     @map("brand_position")
+  competitors   Json     @default("[]")
+  provider      String
+  checkedAt     DateTime @default(now()) @map("checked_at") @db.Timestamptz(3)
+  createdBy     String?  @map("created_by") @db.Uuid
+
+  site SeoSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, checkedAt(sort: Desc)], map: "ai_visibility_site_idx")
+  @@map("ai_visibility_checks")
+}

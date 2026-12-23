@@ -1,0 +1,20 @@
+# Rehearsal overrides: local TLS storage stands in for Cloudflare R2, and every service trusts its test certificate.
+x-ca: &ca
+  volumes: ['./rehearsal/certs/storage.crt:/etc/rehearsal-ca.crt:ro']
+  environment:
+    NODE_EXTRA_CA_CERTS: /etc/rehearsal-ca.crt
+services:
+  api: *ca
+  web: *ca
+  worker: *ca
+  migrate: *ca
+  postgres:
+    volumes:
+      - pgdata:/home/postgres/pgdata
+      - ./pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+      - ./rehearsal/certs/storage.crt:/etc/rehearsal-ca.crt:ro
+    environment:
+      PGBACKREST_REPO1_STORAGE_PORT: '8333'
+      PGBACKREST_REPO1_STORAGE_CA_FILE: /etc/rehearsal-ca.crt
+    depends_on:
+      storage: { condition: service_started }

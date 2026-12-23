@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "transId": "Ab12Cd34",
+    "status": "EXPIRED",
+    "amount": 500,
+    "externalId": "0195a4c2-7b1e-7000-8000-000000000002"
+  }
+}

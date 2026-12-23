@@ -1,0 +1,72 @@
+2026-12-13T04:53:17.123Z {"queued":2000}
+2026-12-13T04:53:33.156Z {"queued":2000}
+2026-12-13T04:53:49.211Z {"queued":2000}
+2026-12-13T04:54:05.271Z {"published":386,"queued":1610,"publishing":4}
+2026-12-13T04:54:21.319Z {"published":796,"queued":1195,"publishing":9}
+2026-12-13T04:54:37.362Z {"published":1308,"queued":688,"publishing":4}
+2026-12-13T04:54:53.421Z {"queued":192,"published":1801,"publishing":7}
+2026-12-13T04:55:09.453Z {"published":1996,"publishing":4}
+2026-12-13T04:55:25.496Z {"published":1996,"publishing":4}
+2026-12-13T04:55:41.532Z {"published":1996,"publishing":4}
+2026-12-13T04:55:57.564Z {"published":1996,"publishing":4}
+2026-12-13T04:56:13.599Z {"published":1996,"publishing":4}
+2026-12-13T04:56:29.644Z {"published":1996,"publishing":4}
+2026-12-13T04:56:45.682Z {"published":1996,"publishing":4}
+2026-12-13T04:57:01.723Z {"published":1996,"publishing":4}
+2026-12-13T04:57:17.764Z {"published":1996,"publishing":4}
+2026-12-13T04:57:33.802Z {"published":1996,"publishing":4}
+2026-12-13T04:57:49.842Z {"published":1996,"publishing":4}
+2026-12-13T04:58:05.883Z {"published":1996,"publishing":4}
+2026-12-13T04:58:21.923Z {"published":1996,"publishing":4}
+2026-12-13T04:58:37.964Z {"published":1996,"publishing":4}
+2026-12-13T04:58:54.003Z {"published":1996,"publishing":4}
+2026-12-13T04:59:10.045Z {"published":1996,"publishing":4}
+2026-12-13T04:59:26.087Z {"published":1996,"publishing":4}
+2026-12-13T04:59:42.132Z {"published":1996,"publishing":4}
+2026-12-13T04:59:58.172Z {"published":1996,"publishing":4}
+2026-12-13T05:00:14.209Z {"published":1996,"publishing":4}
+2026-12-13T05:00:30.250Z {"published":1996,"publishing":4}
+2026-12-13T05:00:46.288Z {"published":1996,"publishing":4}
+2026-12-13T05:01:02.330Z {"published":1996,"publishing":4}
+2026-12-13T05:01:18.368Z {"published":1996,"publishing":4}
+2026-12-13T05:01:34.405Z {"published":1996,"publishing":4}
+2026-12-13T05:01:50.448Z {"published":1996,"publishing":4}
+2026-12-13T05:02:06.486Z {"published":1996,"publishing":4}
+2026-12-13T05:02:22.526Z {"published":1996,"publishing":4}
+2026-12-13T05:02:38.566Z {"published":1996,"publishing":4}
+2026-12-13T05:02:54.606Z {"published":1996,"publishing":4}
+2026-12-13T05:03:10.645Z {"published":1996,"publishing":4}
+2026-12-13T05:03:26.685Z {"published":1996,"publishing":4}
+2026-12-13T05:03:42.723Z {"published":1996,"publishing":4}
+2026-12-13T05:03:58.761Z {"published":1996,"publishing":4}
+2026-12-13T05:04:14.796Z {"published":1996,"publishing":4}
+2026-12-13T05:04:30.835Z {"published":1996,"publishing":4}
+2026-12-13T05:04:46.871Z {"published":1996,"publishing":4}
+2026-12-13T05:05:02.905Z {"published":1996,"publishing":4}
+2026-12-13T05:05:18.938Z {"published":1996,"publishing":4}
+2026-12-13T05:05:34.975Z {"published":1996,"publishing":4}
+2026-12-13T05:05:51.013Z {"published":1996,"publishing":4}
+2026-12-13T05:06:07.049Z {"published":1996,"publishing":4}
+2026-12-13T05:06:23.085Z {"published":1996,"publishing":4}
+2026-12-13T05:06:39.120Z {"published":1996,"publishing":4}
+2026-12-13T05:06:55.153Z {"published":1996,"publishing":4}
+2026-12-13T05:07:11.184Z {"published":1996,"publishing":4}
+2026-12-13T05:07:27.220Z {"published":1996,"publishing":4}
+2026-12-13T05:07:43.253Z {"published":1996,"publishing":4}
+2026-12-13T05:07:59.286Z {"published":1996,"publishing":4}
+2026-12-13T05:08:15.323Z {"published":1996,"publishing":4}
+2026-12-13T05:08:31.361Z {"published":1996,"publishing":4}
+2026-12-13T05:08:47.392Z {"published":1996,"publishing":4}
+2026-12-13T05:09:03.428Z {"published":1996,"publishing":4}
+2026-12-13T05:09:19.465Z {"published":1996,"publishing":4}
+{
+  "runAt": "2026-12-13T04:54:00.000Z",
+  "total": 2000,
+  "byStatus": {
+    "published": 2000
+  },
+  "lost": 0,
+  "firstPublishedAt": "2026-12-13T04:54:00.474Z",
+  "lastPublishedAt": "2026-12-13T05:09:22.783Z",
+  "secondsFromRunAtToLast": 923
+}

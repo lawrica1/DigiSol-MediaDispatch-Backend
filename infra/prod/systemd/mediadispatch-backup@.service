@@ -1,0 +1,11 @@
+# pgBackRest backup of the MediaDispatch database; %i is full or diff. Installed by runbook R4.
+[Unit]
+Description=MediaDispatch database backup (%i)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/mediadispatch/infra/prod
+ExecStart=/usr/bin/docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T postgres pgbackrest --stanza=md --type=%i backup
+ExecStartPost=/usr/bin/docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T postgres pgbackrest --stanza=md check

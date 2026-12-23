@@ -1,0 +1,29 @@
+{
+  "name": "@md/sms",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SMS gateway: Twilio and Africa's Talking adapters, failover, segments, STOP/ARRET keywords and quiet hours",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "eslint ."
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,65 @@
+[1/130] [webkit] › e2e/engage.spec.ts:41:1 › Approvals: the manager approves the first step, then makes a one-time client review link
+[2/130] [webkit] › e2e/engage.spec.ts:60:1 › Client review page: no account, French, approve once; the link then stops working
+[3/130] [webkit] › e2e/engage.spec.ts:89:1 › the approval is finished; the writer who asked is notified that the client decided
+[4/130] [webkit] › e2e/engage.spec.ts:114:1 › Boost & Paid Ads: simulation banner; the person who asked cannot approve their own boost
+[5/130] [webkit] › e2e/engage.spec.ts:124:1 › Campaigns: create a campaign; it appears in the list and in Campaign Pulse
+[6/130] [webkit] › e2e/engage.spec.ts:139:1 › Inbox reply journey: a community manager replies; the worker reports a plain reason and offers retry
+[7/130] [webkit] › e2e/engage.spec.ts:183:1 › Calendar and Inbox open with seeded posts, holidays and conversations
+[8/130] [webkit] › e2e/engage.spec.ts:195:1 › Analytics: daily chart with a table view; a CSV report is built by the worker and can be downloaded
+[9/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › en/login renders, has a nonce CSP and no serious accessibility issues
+[10/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › en/signup renders, has a nonce CSP and no serious accessibility issues
+[11/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › en/forgot-password renders, has a nonce CSP and no serious accessibility issues
+[12/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › en/magic-link renders, has a nonce CSP and no serious accessibility issues
+[13/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › en/reset-password renders, has a nonce CSP and no serious accessibility issues
+[14/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › en/verify-email renders, has a nonce CSP and no serious accessibility issues
+[15/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › en/invite renders, has a nonce CSP and no serious accessibility issues
+[16/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › fr/login renders, has a nonce CSP and no serious accessibility issues
+[17/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › fr/signup renders, has a nonce CSP and no serious accessibility issues
+[18/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › fr/forgot-password renders, has a nonce CSP and no serious accessibility issues
+[19/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › fr/magic-link renders, has a nonce CSP and no serious accessibility issues
+[20/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › fr/reset-password renders, has a nonce CSP and no serious accessibility issues
+[21/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › fr/verify-email renders, has a nonce CSP and no serious accessibility issues
+[22/130] [webkit] › e2e/public.spec.ts:17:7 › public pages › fr/invite renders, has a nonce CSP and no serious accessibility issues
+[23/130] [webkit] › e2e/public.spec.ts:32:3 › public pages › a bare URL gets a locale and protected pages send you to sign in with a return path
+[24/130] [webkit] › e2e/public.spec.ts:39:3 › public pages › wrong password shows a plain-language error in the page language
+[25/130] [webkit] › e2e/public.spec.ts:47:3 › public pages › switching language keeps the page
+[26/130] [webkit] › e2e/public.spec.ts:54:3 › public pages › forgot password always answers the same way (no account enumeration)
+[27/130] [webkit] › e2e/public.spec.ts:63:3 › public pages › security headers are set on pages
+[28/130] [webkit] › e2e/roles.spec.ts:5:1 › Analyst (no 2FA required) sees only the 12 modules the role allows; Team is not reachable
+[29/130] [webkit] › e2e/roles.spec.ts:16:1 › Super Admin: two-step setup, all 22 modules and 132 tabs, then a second sign-in asks for the code
+[30/130] [webkit] › e2e/roles.spec.ts:122:1 › Workspace Admin is sent to two-step setup and cannot skip it by typing a module URL
+[31/130] [webkit] › e2e/roles.spec.ts:131:1 › return path after sign-in is kept, and outside URLs are refused
+[32/130] [webkit] › e2e/shell.spec.ts:17:1 › Tenant Owner must set up two-step sign-in, gets 10 recovery codes, lands on the dashboard
+[33/130] [webkit] › e2e/shell.spec.ts:22:1 › sidebar shows the 21 modules a Tenant Owner may use, grouped, without Super Admin
+[34/130] [webkit] › e2e/shell.spec.ts:29:1 › every module and child tab (126 screens) opens with its title, tabs and no errors
+[35/130] [webkit] › e2e/shell.spec.ts:52:1 › 3.4 screens with sample data: all 41 open without errors and with no serious accessibility issues
+[36/130] [webkit] › e2e/shell.spec.ts:85:1 › 3.5 money: the owner buys AI credits with MTN Mobile Money (sandbox) and gets a paid invoice
+[37/130] [webkit] › e2e/shell.spec.ts:111:1 › 3.5 money: a card payment goes through the sandbox checkout page and comes back paid
+[38/130] [webkit] › e2e/shell.spec.ts:131:1 › 3.5 screens with sample data: all 26 open without errors and with no serious accessibility issues
+[39/130] [webkit] › e2e/shell.spec.ts:164:1 › 3.6 screens: Security and Settings (10 new tabs) open without errors and with no serious accessibility issues
+[40/130] [webkit] › e2e/shell.spec.ts:201:1 › Security: create an API key (shown once), then revoke it
+[41/130] [webkit] › e2e/shell.spec.ts:217:1 › Settings: add a signed webhook endpoint, see its secret once, delete it
+[42/130] [webkit] › e2e/shell.spec.ts:233:1 › Security: request a data export; the worker builds it and a download is offered
+[43/130] [webkit] › e2e/shell.spec.ts:250:1 › Settings: open a support ticket and close it
+[44/130] [webkit] › e2e/shell.spec.ts:263:1 › no serious or critical accessibility issues: one screen per module, light and dark
+[45/130] [webkit] › e2e/shell.spec.ts:280:1 › French: module names, tabs and screens are translated
+[46/130] [webkit] › e2e/shell.spec.ts:297:1 › dark theme and low-bandwidth mode persist across reloads; low-bandwidth loads no web fonts
+[47/130] [webkit] › e2e/shell.spec.ts:316:1 › workspace switcher: Internal shows the navy rule, a Client workspace the amber rule
+[48/130] [webkit] › e2e/shell.spec.ts:327:1 › Team: people list, invite and revoke an invitation, audit log records it
+[49/130] [webkit] › e2e/shell.spec.ts:348:1 › Team: create a Client workspace; the switcher offers it
+[50/130] [webkit] › e2e/shell.spec.ts:360:1 › Sessions: this device is listed and marked
+[51/130] [webkit] › e2e/shell.spec.ts:365:1 › an expired access token is renewed silently and you stay on the page
+[52/130] [webkit] › e2e/shell.spec.ts:374:1 › a client cannot choose its own IP through the web gateway (rate limits stay per real client)
+[53/130] [webkit] › e2e/shell.spec.ts:391:1 › phone width (390 px): no sideways scrolling, menu opens and closes
+[54/130] [webkit] › e2e/shell.spec.ts:414:1 › the Super Admin console is not reachable for a Tenant Owner
+[55/130] [webkit] › e2e/shell.spec.ts:420:1 › Channels: connect Facebook and LinkedIn through consent and account choice (sandbox platforms)
+[56/130] [webkit] › e2e/shell.spec.ts:442:1 › Compose: write, add media, pass Preflight, publish now; live status shows Published
+[57/130] [webkit] › e2e/shell.spec.ts:484:1 › Compose: a platform refusal shows Failed with the reason and Fix & retry; Dashboard lists it
+[58/130] [webkit] › e2e/shell.spec.ts:506:1 › Publishing screens: no serious accessibility issues, French labels
+[59/130] [webkit] › e2e/shell.spec.ts:551:1 › sign out ends the session; the old cookies no longer work
+[60/130] [webkit] › e2e/studio.spec.ts:43:1 › Start Wizard to a checked WhatsApp export in under 5 minutes (Brand Check, consent, Lite), accessible at every step
+[61/130] [webkit] › e2e/studio.spec.ts:133:1 › Media Library: the uploaded photo is listed as clean with consent; brand kit and video wizard show their rules
+[62/130] [webkit] › e2e/studio.spec.ts:166:1 › Doodle Tools on Konva: draw, move, resize keys, erase and notes; the exported SVG matches the editor
+[63/130] [webkit] › e2e/studio.spec.ts:278:1 › all 28 Creative Studio, Media Library, Brand Kits and Video Studio screens open with no accessibility issues
+[64/130] [webkit] › e2e/studio.spec.ts:291:1 › French: the Studio screens are translated
+[65/130] [webkit] › e2e/studio.spec.ts:298:1 › no console errors or failed page loads across the Studio run

@@ -1,0 +1,29 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "transId": "Old00001",
+      "status": "FAILED",
+      "amount": 500,
+      "externalId": "0195a4c2-7b1e-7000-8000-000000000002",
+      "userId": "0195a4c2-7b1e-7000-8000-000000000002",
+      "dateInitiated": "2026-12-12T12:00:00.000Z"
+    },
+    {
+      "transId": "Ab12Cd34",
+      "status": "PENDING",
+      "amount": 500,
+      "externalId": "0195a4c2-7b1e-7000-8000-000000000002",
+      "userId": "0195a4c2-7b1e-7000-8000-000000000002",
+      "dateInitiated": "2026-12-12T13:05:11.214Z"
+    },
+    {
+      "transId": "Other999",
+      "status": "SUCCESSFUL",
+      "amount": 900,
+      "externalId": "someone-else",
+      "userId": "0195a4c2-7b1e-7000-8000-000000000002",
+      "dateInitiated": "2026-12-12T13:10:00.000Z"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "@md/media",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Media plumbing shared by the API and the worker: S3/R2 storage with presigned uploads, ClamAV scanning, type sniffing, image and video processing (sharp, FFmpeg) and C2PA content credentials",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1170.0",
+    "@aws-sdk/s3-request-presigner": "^3.1170.0",
+    "@contentauth/c2pa-node": "^0.12.0",
+    "file-type": "^22.3.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

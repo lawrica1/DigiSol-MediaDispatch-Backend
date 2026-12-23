@@ -1,0 +1,12 @@
+install                PASS  (0s)
+secrets-scan           PASS  (1s)
+audit                  PASS  (0s)
+format                 PASS  (10s)
+build                  PASS  (28s)
+lint                   PASS  (29s)
+typecheck              PASS  (37s)
+unit                   PASS  (31s)
+integration            PASS  (367s)
+openapi                PASS  (1s)
+e2e                    PASS  (403s)
+Overall: PASS

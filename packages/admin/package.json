@@ -1,0 +1,35 @@
+{
+  "name": "@md/admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Security, settings and platform administration shared by the API and the worker: API keys and personal tokens, signed outbound webhooks, data export and deletion with certificates, feature flags, platform app credentials",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@md/core": "workspace:*",
+    "@md/db": "workspace:*",
+    "@md/growth": "workspace:*",
+    "fflate": "^0.8.2",
+    "@md/publishing": "workspace:*"
+  },
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

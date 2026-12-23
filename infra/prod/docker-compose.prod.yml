@@ -1,0 +1,235 @@
+# Production stack for DigiSol MediaDispatch (one VPS, per the DID). Images are built from infra/prod/Dockerfile.
+#
+#   cp infra/prod/.env.prod.example infra/prod/.env.prod   # fill every value, keep the file mode 600
+#   docker compose -f infra/prod/docker-compose.prod.yml --env-file infra/prod/.env.prod up -d
+#
+# Logs: Grafana Alloy ships every container log to Loki; Grafana on 127.0.0.1:3001 (SSH tunnel) searches them.
+# Profiles:  tunnel     adds cloudflared (Cloudflare Tunnel; no inbound ports on the server)
+#            rehearsal  adds local S3 storage (SeaweedFS over TLS) and a mail catcher, for a deployment rehearsal only
+# Base images are pinned by digest; update them on purpose, with the release notes read.
+name: mediadispatch
+
+x-app: &app
+  env_file: [.env.prod]
+  restart: unless-stopped
+  networks: [backend]
+  logging: &logging
+    driver: json-file
+    # The tag names the service in the shipped logs (observability/alloy.alloy).
+    options: { max-size: '20m', max-file: '5', tag: 'mediadispatch-{{.Name}}' }
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  caddy:
+    logging: *logging
+    image: caddy:2.11@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports: ['${HTTP_BIND:-127.0.0.1:8080}:80', '${HTTPS_BIND:-127.0.0.1:8443}:443']
+    volumes: ['./Caddyfile:/etc/caddy/Caddyfile:ro', 'caddy_data:/data', 'caddy_config:/config']
+    networks: [edge, backend]
+    depends_on: [web, api]
+
+  cloudflared:
+    logging: *logging
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: ['tunnel', '--no-autoupdate', 'run']
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN for the tunnel profile}
+    restart: unless-stopped
+    networks: [edge]
+    depends_on: [caddy]
+
+  migrate:
+    logging: *logging
+    image: ${IMAGE_PREFIX:-mediadispatch}-migrate:${IMAGE_TAG:-latest}
+    env_file: [.env.prod]
+    networks: [backend]
+    restart: 'no'
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    image: ${IMAGE_PREFIX:-mediadispatch}-api:${IMAGE_TAG:-latest}
+    deploy: { replicas: 2, resources: { limits: { memory: 1g } } }
+
+  web:
+    <<: *app
+    image: ${IMAGE_PREFIX:-mediadispatch}-web:${IMAGE_TAG:-latest}
+    deploy: { replicas: 2, resources: { limits: { memory: 768m } } }
+
+  worker:
+    <<: *app
+    image: ${IMAGE_PREFIX:-mediadispatch}-worker:${IMAGE_TAG:-latest}
+    # Chromium (templates, PDFs) needs more shared memory than Docker's 64 MB default.
+    shm_size: 512m
+    init: true
+    stop_grace_period: 60s
+    deploy:
+      replicas: ${WORKER_REPLICAS:-3}
+      resources: { limits: { memory: 2g } }
+
+  postgres:
+    logging: *logging
+    # Ubuntu-based TimescaleDB image: PostgreSQL 16, TimescaleDB 2.24 and pgBackRest 2.58 in one image.
+    image: timescale/timescaledb-ha:pg16-ts2.24@sha256:0ccf197cac51b404db7ded5f5c5cc5144ad9f178b4adce5dfe377e79b65ee2b9
+    restart: unless-stopped
+    shm_size: 256m
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: mediadispatch
+      PGDATA: /home/postgres/pgdata/data
+      PGBACKREST_CONFIG: /etc/pgbackrest/pgbackrest.conf
+      PGBACKREST_STANZA: md
+      PGBACKREST_REPO1_S3_KEY: ${BACKUP_S3_ACCESS_KEY_ID:?}
+      PGBACKREST_REPO1_S3_KEY_SECRET: ${BACKUP_S3_SECRET_ACCESS_KEY:?}
+      PGBACKREST_REPO1_S3_BUCKET: ${BACKUP_S3_BUCKET:?}
+      PGBACKREST_REPO1_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?}
+      PGBACKREST_REPO1_S3_REGION: ${BACKUP_S3_REGION:-auto}
+      PGBACKREST_REPO1_STORAGE_VERIFY_TLS: ${BACKUP_S3_VERIFY_TLS:-y}
+      PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?}
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=timescaledb,pg_stat_statements
+      - -c
+      - max_connections=200
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=md archive-push %p
+      - -c
+      - archive_timeout=300
+      - -c
+      - log_min_duration_statement=500
+    volumes:
+      - pgdata:/home/postgres/pgdata
+      - ./pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+    networks: [backend]
+    healthcheck:
+      {
+        test: ['CMD-SHELL', 'pg_isready -U postgres -d mediadispatch'],
+        interval: 5s,
+        timeout: 3s,
+        retries: 30,
+      }
+
+  redis:
+    logging: *logging
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    # BullMQ needs noeviction: an evicted job key is a lost post.
+    command:
+      [
+        'sh',
+        '-c',
+        'exec redis-server --appendonly yes --appendfsync everysec --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"',
+      ]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    volumes: [redisdata:/data]
+    networks: [backend]
+    healthcheck:
+      {
+        test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG'],
+        interval: 5s,
+        timeout: 3s,
+        retries: 20,
+      }
+
+  clamav:
+    logging: *logging
+    image: clamav/clamav:1.5@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
+    restart: unless-stopped
+    volumes: ['../clamav/clamd.conf:/etc/clamav/clamd.conf:ro', 'clamdb:/var/lib/clamav']
+    networks: [backend]
+
+  # ── observability: every container log goes to Loki (30 days), searched and alerted on in Grafana ─────────────
+  loki-volume:
+    # Loki runs as user 10001 in a shell-less image; this one-shot gives it its data volume.
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ['chown', '-R', '10001:10001', '/loki']
+    volumes: ['lokidata:/loki']
+    restart: 'no'
+    network_mode: none
+  loki:
+    depends_on: { loki-volume: { condition: service_completed_successfully } }
+    image: grafana/loki:3.6.0@sha256:6a705de65df88aa0d90a44779606b0042722c86637335a73858f65f9fe9f9557
+    command: ['-config.file=/etc/loki/loki.yaml']
+    restart: unless-stopped
+    volumes: ['./observability/loki.yaml:/etc/loki/loki.yaml:ro', 'lokidata:/loki']
+    networks: [backend]
+  alloy:
+    image: grafana/alloy:v1.22.1@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9
+    command: ['run', '--storage.path=/var/lib/alloy/data', '/etc/alloy/config.alloy']
+    restart: unless-stopped
+    # Reads the Docker log files directly (read-only); the Docker socket is not mounted.
+    user: '0:0'
+    volumes:
+      - ./observability/alloy.alloy:/etc/alloy/config.alloy:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - alloydata:/var/lib/alloy/data
+    networks: [backend]
+    depends_on: [loki]
+  grafana:
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+    # Reached through an SSH tunnel or Cloudflare Access only; never published on a public port.
+    ports: ['127.0.0.1:3001:3000']
+    volumes:
+      [
+        './observability/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/loki.yaml:ro',
+        'grafanadata:/var/lib/grafana',
+      ]
+    networks: [backend]
+    depends_on: [loki]
+
+  # ── rehearsal only ──────────────────────────────────────────────────────────────────────────────────────────────
+  storage:
+    profiles: [rehearsal]
+    image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+    command:
+      [
+        'server',
+        '-s3',
+        '-s3.config=/etc/seaweedfs/s3.json',
+        '-s3.cert.file=/certs/storage.crt',
+        '-s3.key.file=/certs/storage.key',
+        '-dir=/data',
+        '-volume.max=0',
+        '-master.volumeSizeLimitMB=256',
+      ]
+    volumes: ['./rehearsal/s3.json:/etc/seaweedfs/s3.json:ro', './rehearsal/certs:/certs:ro', 's3data:/data']
+    networks:
+      backend: { aliases: [storage.rehearsal.internal] }
+  mail:
+    profiles: [rehearsal]
+    image: axllent/mailpit:v1.28@sha256:c6cf0b06eb516a0b80a8a5251f945c131e6beb8396112964404f62856487f5bd
+    networks: [backend]
+
+networks:
+  edge: {}
+  backend: { internal: false }
+
+volumes:
+  pgdata: {}
+  redisdata: {}
+  clamdb: {}
+  caddy_data: {}
+  caddy_config: {}
+  s3data: {}
+  lokidata: {}
+  alloydata: {}
+  grafanadata: {}

@@ -1,0 +1,38 @@
+// Ships every MediaDispatch container log (Docker json-file) to Loki. No Docker socket is mounted: the container
+// name comes from the log "tag" set in docker-compose.prod.yml, the stream from the file itself.
+local.file_match "containers" {
+  path_targets = [{"__path__" = "/var/lib/docker/containers/*/*-json.log"}]
+  sync_period  = "15s"
+}
+
+loki.source.file "containers" {
+  targets    = local.file_match.containers.targets
+  forward_to = [loki.process.docker.receiver]
+}
+
+loki.process "docker" {
+  stage.json {
+    expressions = { log = "log", stream = "stream", time = "time", tag = "attrs.tag" }
+  }
+  stage.drop {
+    source     = "tag"
+    expression = "^$"
+  }
+  stage.regex {
+    source     = "tag"
+    expression = "^mediadispatch-.+-(?P<service>[a-z]+)-[0-9]+$"
+  }
+  stage.labels {
+    values = { service = "", stream = "" }
+  }
+  stage.timestamp {
+    source = "time"
+    format = "RFC3339Nano"
+  }
+  stage.output { source = "log" }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint { url = "http://loki:3100/loki/api/v1/push" }
+}

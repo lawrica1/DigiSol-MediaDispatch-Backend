@@ -1,0 +1,39 @@
+{
+  "name": "@md/publishing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Publishing domain shared by the API and the worker: queues, channel token vault, job executor, retry policy, status roll-up, live events, mail queue",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@md/connectors": "workspace:*",
+    "@md/core": "workspace:*",
+    "@md/db": "workspace:*",
+    "@md/engage": "workspace:*",
+    "@md/preflight": "workspace:*",
+    "bullmq": "^6.7.13",
+    "ioredis": "^6.1.1",
+    "nodemailer": "^10.6.4"
+  },
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
