@@ -399,7 +399,11 @@ export function authRouter(ctx: AppContext): Router {
     r.get(`${P}/dev-login`, async (req, res) => {
       const user = await ctx.sysDb.user.findUnique({ where: { email: auth.normaliseEmail(devEmail) } });
       if (!user) throw new AppError('not_found', `DEV_AUTO_LOGIN_EMAIL user ${devEmail}`);
-      setSessionCookies(res, ctx.config, await auth.issueSession(ctx, user, meta(req), { mfaVerified: true }));
+      setSessionCookies(
+        res,
+        ctx.config,
+        await auth.issueSession(ctx, user, meta(req), { mfaVerified: true }),
+      );
       const to = typeof req.query.returnTo === 'string' ? req.query.returnTo : '';
       res.redirect(302, /^\/(en|fr)(\/|$)/.test(to) && !to.includes('\\') ? to : '/en/dashboard');
     });
