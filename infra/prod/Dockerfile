@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1.7
-# Production images for DigiSol MediaDispatch: api, web, worker (one Dockerfile, three targets).
+# Production images for DigiSol MediaDispatch: api, migrate, worker (one Dockerfile, three targets; the web image is built in DigiSol-MediaDispatch-Frontend).
 #   docker build -f infra/prod/Dockerfile --target api    -t mediadispatch-api:<tag> .
-#   docker build -f infra/prod/Dockerfile --target web    -t mediadispatch-web:<tag> .
 #   docker build -f infra/prod/Dockerfile --target worker -t mediadispatch-worker:<tag> .
 # Behind an intercepting proxy, pass its CA as a build secret: --secret id=ca,src=/path/ca.crt (optional).
 
@@ -19,15 +18,12 @@ RUN --mount=type=secret,id=ca,required=false \
 COPY . .
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
-    pnpm install --frozen-lockfile && pnpm turbo run build --filter=@md/api --filter=@md/worker --filter=@md/web
+    pnpm install --frozen-lockfile && pnpm turbo run build --filter=@md/api --filter=@md/worker
 RUN pnpm --filter @md/api deploy --prod --legacy /out/api \
  && pnpm --filter @md/worker deploy --prod --legacy /out/worker \
- && pnpm --filter @md/db deploy --legacy /out/migrate \
- && mkdir -p /out/web && cp -r apps/web/.next/standalone/. /out/web/ \
- && mkdir -p /out/web/apps/web/.next && cp -r apps/web/.next/static /out/web/apps/web/.next/static \
- && cp -r apps/web/public /out/web/apps/web/public
+ && pnpm --filter @md/db deploy --legacy /out/migrate
 
-# ── runtime base for api, migrate and web: Ubuntu 24.04 LTS (same OS as the host and the worker) with current
+# ── runtime base for api and migrate: Ubuntu 24.04 LTS (same OS as the host and the worker) with current
 #    security updates and the official Node.js build (checksum verified). No npm or corepack at run time. ─────────
 FROM ${UBUNTU_IMAGE} AS runtime
 ARG NODE_VERSION=26.15.0
@@ -65,16 +61,6 @@ WORKDIR /app
 COPY --from=build --chown=node:node /out/migrate /app
 USER node
 CMD ["node", "dist/deploy.js"]
-
-# ── web (Next.js standalone server) ─────────────────────────────────────────────────────────────────────────────
-FROM runtime AS web
-ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
-WORKDIR /app
-COPY --from=build --chown=node:node /out/web /app
-USER node
-EXPOSE 3000
-HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD node -e "fetch('http://127.0.0.1:3000/en/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "apps/web/server.js"]
 
 # ── worker: needs headless Chromium (template renderer, PDFs), FFmpeg and the brand fonts ───────────────────────
 FROM ${PLAYWRIGHT_IMAGE} AS worker

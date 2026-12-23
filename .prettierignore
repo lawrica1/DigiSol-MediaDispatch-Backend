@@ -9,9 +9,6 @@ pnpm-lock.yaml
 **/src/generated/**
 **/prisma/migrations/**
 docs/openapi/openapi.json
-apps/web/messages/en.json
-apps/web/messages/fr.json
-apps/web/public/**
 packages/core/src/modules.ts
 **/*.md
 .env*

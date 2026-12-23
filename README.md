@@ -1,6 +1,6 @@
 # DigiSol MediaDispatch — Backend
 
-> Backend half of the MediaDispatch monorepo: `apps/api`, `apps/worker`, all `packages/*`, `infra/` and `docs/`. The web and desktop apps live in [DigiSol-MediaDispatch-Frontend](https://github.com/lawrica1/DigiSol-MediaDispatch-Frontend). `@md/core`, `@md/creative-library` and `@md/config` are duplicated in both repos: change them in both. The production web image (`infra/prod`) needs the frontend checkout. The layout table below describes the original combined repo.
+> Backend of MediaDispatch: `apps/api`, `apps/worker`, all `packages/*`, `infra/` and `docs/`. The web and desktop apps live in [DigiSol-MediaDispatch-Frontend](https://github.com/lawrica1/DigiSol-MediaDispatch-Frontend), which carries a web-only slice of `@md/core` and `@md/creative-library`: keep it in sync when those change. `infra/prod` builds the api, migrate and worker images; the web image comes from the frontend repo. The layout table below describes the original combined repo.
 
 Multi-tenant social publishing platform for DigiSol Group (internal marketing first, client campaigns through DigiSol Ad Studio second).
 Specification: design pack v1.0 (SDD, DID, UM, 132 screens). Build plan: `docs/plan/PHASE-3-BUILD-PLAN.md`.

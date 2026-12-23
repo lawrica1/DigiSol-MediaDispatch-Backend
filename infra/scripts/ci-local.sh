@@ -28,10 +28,7 @@ step typecheck        pnpm typecheck
 step unit             pnpm test
 step integration      pnpm test:integration
 step openapi          bash -c 'cd apps/api && node dist/openapi/export.js /tmp/openapi.check.json && diff -q /tmp/openapi.check.json ../../docs/openapi/openapi.json'
-step e2e              pnpm --filter @md/web test:e2e
 if [ "${RELEASE:-0}" = 1 ]; then
-  step e2e-matrix       pnpm --filter @md/web test:e2e:matrix
-  step visual           pnpm --filter @md/web test:visual
   step security-scans   bash infra/scripts/security-scans.sh
 fi
 echo "Overall: $([ $status -eq 0 ] && echo PASS || echo FAIL)" | tee -a ci-reports/summary.txt

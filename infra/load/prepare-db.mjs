@@ -3,9 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const require = createRequire(new URL('../../apps/web/package.json', import.meta.url));
+const require = createRequire(new URL('../../packages/db/package.json', import.meta.url));
 const pg = require('pg');
-const { Redis } = require('ioredis');
+const { Redis } = createRequire(new URL('../../apps/api/package.json', import.meta.url))('ioredis');
 const admin = process.env.LOAD_PG_ADMIN_URL ?? 'postgresql://postgres:devpass@localhost:5432/postgres';
 const NAME = 'mediadispatch_load';
 const c = new pg.Client({ connectionString: admin });

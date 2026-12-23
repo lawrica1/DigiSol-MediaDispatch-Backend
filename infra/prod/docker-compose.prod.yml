@@ -58,7 +58,7 @@ services:
     image: ${IMAGE_PREFIX:-mediadispatch}-api:${IMAGE_TAG:-latest}
     deploy: { replicas: 2, resources: { limits: { memory: 1g } } }
 
-  web:
+  web: # image built from DigiSol-MediaDispatch-Frontend (Dockerfile, target web)
     <<: *app
     image: ${IMAGE_PREFIX:-mediadispatch}-web:${IMAGE_TAG:-latest}
     deploy: { replicas: 2, resources: { limits: { memory: 768m } } }

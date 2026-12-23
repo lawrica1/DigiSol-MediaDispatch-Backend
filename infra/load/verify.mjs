@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const pg = createRequire(new URL('../../apps/web/package.json', import.meta.url))('pg');
+const pg = createRequire(new URL('../../packages/db/package.json', import.meta.url))('pg');
 
 const url =
   process.env.LOAD_DB_OWNER_URL ?? 'postgresql://postgres:devpass@localhost:5432/mediadispatch_load';

@@ -26,7 +26,7 @@ jobs:
         env:
           SEMGREP: semgrep
           SEMGREP_RULES_DIR: /tmp/semgrep-rules
-          IMAGES: mediadispatch-migrate:ci mediadispatch-api:ci mediadispatch-web:ci mediadispatch-worker:ci
+          IMAGES: mediadispatch-migrate:ci mediadispatch-api:ci mediadispatch-worker:ci
           OUT: scan-reports
         run: mkdir -p scan-reports && bash infra/scripts/security-scans.sh
       - uses: actions/upload-artifact@v4

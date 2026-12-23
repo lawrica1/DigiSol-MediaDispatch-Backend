@@ -12,6 +12,5 @@ apps/desktop/src-tauri/gen/
 # Tests and fixtures hold deliberate fake secrets and HTML
 **/*.test.ts
 **/test/
-apps/web/e2e/
 packages/connectors/src/testing/
 packages/seo/src/fixture-site.ts
