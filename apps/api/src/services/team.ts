@@ -25,6 +25,9 @@ export interface WorkspaceInput {
   division?: string | undefined;
   costCentre?: string | undefined;
   clientName?: string | undefined;
+  clientEmail?: string | null | undefined;
+  clientPhone?: string | null | undefined;
+  clientAddress?: string | null | undefined;
   timezone: string;
   locale: 'en' | 'fr';
 }

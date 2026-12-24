@@ -95,6 +95,9 @@ export async function portfolio(ctx: AppContext, a: EActor) {
       division: w.division,
       costCentre: w.costCentre,
       clientName: w.clientName,
+      clientEmail: w.clientEmail,
+      clientPhone: w.clientPhone,
+      clientAddress: w.clientAddress,
       ...stats(w.id),
       contract: (() => {
         const c = contracts.find((x) => x.workspaceId === w.id);

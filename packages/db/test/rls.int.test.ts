@@ -251,10 +251,11 @@ describe('platform-only tables (0008)', () => {
 });
 
 describe('reversible migrations', () => {
-  it('rolls back every migration (0008 → 0001) with down.sql and re-applies cleanly', async () => {
+  it('rolls back every migration (0009 → 0001) with down.sql and re-applies cleanly', async () => {
     const extra = await createTestDatabase();
     try {
       for (const m of [
+        '0009_client_contact',
         '0008_admin',
         '0007_growth',
         '0006_engage',

@@ -236,6 +236,24 @@
               "null"
             ]
           },
+          "clientEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clientPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clientAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "timezone": {
             "type": "string"
           },
@@ -258,6 +276,9 @@
           "division",
           "costCentre",
           "clientName",
+          "clientEmail",
+          "clientPhone",
+          "clientAddress",
           "timezone",
           "locale",
           "deletedAt"
@@ -3664,6 +3685,26 @@
                     "type": "string",
                     "maxLength": 160
                   },
+                  "clientEmail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "clientPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\+?[0-9 ()./-]{6,30}$"
+                  },
+                  "clientAddress": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  },
                   "timezone": {
                     "type": "string",
                     "maxLength": 60,
@@ -3769,6 +3810,26 @@
                   "clientName": {
                     "type": "string",
                     "maxLength": 160
+                  },
+                  "clientEmail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "clientPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\+?[0-9 ()./-]{6,30}$"
+                  },
+                  "clientAddress": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
                   },
                   "timezone": {
                     "type": "string",

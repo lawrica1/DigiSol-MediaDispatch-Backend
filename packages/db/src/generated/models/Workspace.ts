@@ -43,6 +43,9 @@ export type WorkspaceMinAggregateOutputType = {
   division: string | null
   costCentre: string | null
   clientName: string | null
+  clientEmail: string | null
+  clientPhone: string | null
+  clientAddress: string | null
   timezone: string | null
   locale: string | null
   videoBudgetXaf: number | null
@@ -61,6 +64,9 @@ export type WorkspaceMaxAggregateOutputType = {
   division: string | null
   costCentre: string | null
   clientName: string | null
+  clientEmail: string | null
+  clientPhone: string | null
+  clientAddress: string | null
   timezone: string | null
   locale: string | null
   videoBudgetXaf: number | null
@@ -79,6 +85,9 @@ export type WorkspaceCountAggregateOutputType = {
   division: number
   costCentre: number
   clientName: number
+  clientEmail: number
+  clientPhone: number
+  clientAddress: number
   timezone: number
   locale: number
   videoBudgetXaf: number
@@ -107,6 +116,9 @@ export type WorkspaceMinAggregateInputType = {
   division?: true
   costCentre?: true
   clientName?: true
+  clientEmail?: true
+  clientPhone?: true
+  clientAddress?: true
   timezone?: true
   locale?: true
   videoBudgetXaf?: true
@@ -125,6 +137,9 @@ export type WorkspaceMaxAggregateInputType = {
   division?: true
   costCentre?: true
   clientName?: true
+  clientEmail?: true
+  clientPhone?: true
+  clientAddress?: true
   timezone?: true
   locale?: true
   videoBudgetXaf?: true
@@ -143,6 +158,9 @@ export type WorkspaceCountAggregateInputType = {
   division?: true
   costCentre?: true
   clientName?: true
+  clientEmail?: true
+  clientPhone?: true
+  clientAddress?: true
   timezone?: true
   locale?: true
   videoBudgetXaf?: true
@@ -248,6 +266,9 @@ export type WorkspaceGroupByOutputType = {
   division: string | null
   costCentre: string | null
   clientName: string | null
+  clientEmail: string | null
+  clientPhone: string | null
+  clientAddress: string | null
   timezone: string
   locale: string
   videoBudgetXaf: number
@@ -289,6 +310,9 @@ export type WorkspaceWhereInput = {
   division?: Prisma.StringNullableFilter<"Workspace"> | string | null
   costCentre?: Prisma.StringNullableFilter<"Workspace"> | string | null
   clientName?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientEmail?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientPhone?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientAddress?: Prisma.StringNullableFilter<"Workspace"> | string | null
   timezone?: Prisma.StringFilter<"Workspace"> | string
   locale?: Prisma.StringFilter<"Workspace"> | string
   videoBudgetXaf?: Prisma.IntFilter<"Workspace"> | number
@@ -309,6 +333,9 @@ export type WorkspaceOrderByWithRelationInput = {
   division?: Prisma.SortOrderInput | Prisma.SortOrder
   costCentre?: Prisma.SortOrderInput | Prisma.SortOrder
   clientName?: Prisma.SortOrderInput | Prisma.SortOrder
+  clientEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  clientPhone?: Prisma.SortOrderInput | Prisma.SortOrder
+  clientAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   timezone?: Prisma.SortOrder
   locale?: Prisma.SortOrder
   videoBudgetXaf?: Prisma.SortOrder
@@ -333,6 +360,9 @@ export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
   division?: Prisma.StringNullableFilter<"Workspace"> | string | null
   costCentre?: Prisma.StringNullableFilter<"Workspace"> | string | null
   clientName?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientEmail?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientPhone?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientAddress?: Prisma.StringNullableFilter<"Workspace"> | string | null
   timezone?: Prisma.StringFilter<"Workspace"> | string
   locale?: Prisma.StringFilter<"Workspace"> | string
   videoBudgetXaf?: Prisma.IntFilter<"Workspace"> | number
@@ -353,6 +383,9 @@ export type WorkspaceOrderByWithAggregationInput = {
   division?: Prisma.SortOrderInput | Prisma.SortOrder
   costCentre?: Prisma.SortOrderInput | Prisma.SortOrder
   clientName?: Prisma.SortOrderInput | Prisma.SortOrder
+  clientEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  clientPhone?: Prisma.SortOrderInput | Prisma.SortOrder
+  clientAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   timezone?: Prisma.SortOrder
   locale?: Prisma.SortOrder
   videoBudgetXaf?: Prisma.SortOrder
@@ -379,6 +412,9 @@ export type WorkspaceScalarWhereWithAggregatesInput = {
   division?: Prisma.StringNullableWithAggregatesFilter<"Workspace"> | string | null
   costCentre?: Prisma.StringNullableWithAggregatesFilter<"Workspace"> | string | null
   clientName?: Prisma.StringNullableWithAggregatesFilter<"Workspace"> | string | null
+  clientEmail?: Prisma.StringNullableWithAggregatesFilter<"Workspace"> | string | null
+  clientPhone?: Prisma.StringNullableWithAggregatesFilter<"Workspace"> | string | null
+  clientAddress?: Prisma.StringNullableWithAggregatesFilter<"Workspace"> | string | null
   timezone?: Prisma.StringWithAggregatesFilter<"Workspace"> | string
   locale?: Prisma.StringWithAggregatesFilter<"Workspace"> | string
   videoBudgetXaf?: Prisma.IntWithAggregatesFilter<"Workspace"> | number
@@ -396,6 +432,9 @@ export type WorkspaceCreateInput = {
   division?: string | null
   costCentre?: string | null
   clientName?: string | null
+  clientEmail?: string | null
+  clientPhone?: string | null
+  clientAddress?: string | null
   timezone?: string
   locale?: string
   videoBudgetXaf?: number
@@ -416,6 +455,9 @@ export type WorkspaceUncheckedCreateInput = {
   division?: string | null
   costCentre?: string | null
   clientName?: string | null
+  clientEmail?: string | null
+  clientPhone?: string | null
+  clientAddress?: string | null
   timezone?: string
   locale?: string
   videoBudgetXaf?: number
@@ -434,6 +476,9 @@ export type WorkspaceUpdateInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -454,6 +499,9 @@ export type WorkspaceUncheckedUpdateInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -473,6 +521,9 @@ export type WorkspaceCreateManyInput = {
   division?: string | null
   costCentre?: string | null
   clientName?: string | null
+  clientEmail?: string | null
+  clientPhone?: string | null
+  clientAddress?: string | null
   timezone?: string
   locale?: string
   videoBudgetXaf?: number
@@ -490,6 +541,9 @@ export type WorkspaceUpdateManyMutationInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -508,6 +562,9 @@ export type WorkspaceUncheckedUpdateManyInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -541,6 +598,9 @@ export type WorkspaceCountOrderByAggregateInput = {
   division?: Prisma.SortOrder
   costCentre?: Prisma.SortOrder
   clientName?: Prisma.SortOrder
+  clientEmail?: Prisma.SortOrder
+  clientPhone?: Prisma.SortOrder
+  clientAddress?: Prisma.SortOrder
   timezone?: Prisma.SortOrder
   locale?: Prisma.SortOrder
   videoBudgetXaf?: Prisma.SortOrder
@@ -563,6 +623,9 @@ export type WorkspaceMaxOrderByAggregateInput = {
   division?: Prisma.SortOrder
   costCentre?: Prisma.SortOrder
   clientName?: Prisma.SortOrder
+  clientEmail?: Prisma.SortOrder
+  clientPhone?: Prisma.SortOrder
+  clientAddress?: Prisma.SortOrder
   timezone?: Prisma.SortOrder
   locale?: Prisma.SortOrder
   videoBudgetXaf?: Prisma.SortOrder
@@ -581,6 +644,9 @@ export type WorkspaceMinOrderByAggregateInput = {
   division?: Prisma.SortOrder
   costCentre?: Prisma.SortOrder
   clientName?: Prisma.SortOrder
+  clientEmail?: Prisma.SortOrder
+  clientPhone?: Prisma.SortOrder
+  clientAddress?: Prisma.SortOrder
   timezone?: Prisma.SortOrder
   locale?: Prisma.SortOrder
   videoBudgetXaf?: Prisma.SortOrder
@@ -669,6 +735,9 @@ export type WorkspaceCreateWithoutTenantInput = {
   division?: string | null
   costCentre?: string | null
   clientName?: string | null
+  clientEmail?: string | null
+  clientPhone?: string | null
+  clientAddress?: string | null
   timezone?: string
   locale?: string
   videoBudgetXaf?: number
@@ -687,6 +756,9 @@ export type WorkspaceUncheckedCreateWithoutTenantInput = {
   division?: string | null
   costCentre?: string | null
   clientName?: string | null
+  clientEmail?: string | null
+  clientPhone?: string | null
+  clientAddress?: string | null
   timezone?: string
   locale?: string
   videoBudgetXaf?: number
@@ -735,6 +807,9 @@ export type WorkspaceScalarWhereInput = {
   division?: Prisma.StringNullableFilter<"Workspace"> | string | null
   costCentre?: Prisma.StringNullableFilter<"Workspace"> | string | null
   clientName?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientEmail?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientPhone?: Prisma.StringNullableFilter<"Workspace"> | string | null
+  clientAddress?: Prisma.StringNullableFilter<"Workspace"> | string | null
   timezone?: Prisma.StringFilter<"Workspace"> | string
   locale?: Prisma.StringFilter<"Workspace"> | string
   videoBudgetXaf?: Prisma.IntFilter<"Workspace"> | number
@@ -752,6 +827,9 @@ export type WorkspaceCreateWithoutMembershipsInput = {
   division?: string | null
   costCentre?: string | null
   clientName?: string | null
+  clientEmail?: string | null
+  clientPhone?: string | null
+  clientAddress?: string | null
   timezone?: string
   locale?: string
   videoBudgetXaf?: number
@@ -771,6 +849,9 @@ export type WorkspaceUncheckedCreateWithoutMembershipsInput = {
   division?: string | null
   costCentre?: string | null
   clientName?: string | null
+  clientEmail?: string | null
+  clientPhone?: string | null
+  clientAddress?: string | null
   timezone?: string
   locale?: string
   videoBudgetXaf?: number
@@ -804,6 +885,9 @@ export type WorkspaceUpdateWithoutMembershipsInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -823,6 +907,9 @@ export type WorkspaceUncheckedUpdateWithoutMembershipsInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -840,6 +927,9 @@ export type WorkspaceCreateManyTenantInput = {
   division?: string | null
   costCentre?: string | null
   clientName?: string | null
+  clientEmail?: string | null
+  clientPhone?: string | null
+  clientAddress?: string | null
   timezone?: string
   locale?: string
   videoBudgetXaf?: number
@@ -857,6 +947,9 @@ export type WorkspaceUpdateWithoutTenantInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -875,6 +968,9 @@ export type WorkspaceUncheckedUpdateWithoutTenantInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -893,6 +989,9 @@ export type WorkspaceUncheckedUpdateManyWithoutTenantInput = {
   division?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   costCentre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   timezone?: Prisma.StringFieldUpdateOperationsInput | string
   locale?: Prisma.StringFieldUpdateOperationsInput | string
   videoBudgetXaf?: Prisma.IntFieldUpdateOperationsInput | number
@@ -942,6 +1041,9 @@ export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   division?: boolean
   costCentre?: boolean
   clientName?: boolean
+  clientEmail?: boolean
+  clientPhone?: boolean
+  clientAddress?: boolean
   timezone?: boolean
   locale?: boolean
   videoBudgetXaf?: boolean
@@ -963,6 +1065,9 @@ export type WorkspaceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   division?: boolean
   costCentre?: boolean
   clientName?: boolean
+  clientEmail?: boolean
+  clientPhone?: boolean
+  clientAddress?: boolean
   timezone?: boolean
   locale?: boolean
   videoBudgetXaf?: boolean
@@ -982,6 +1087,9 @@ export type WorkspaceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   division?: boolean
   costCentre?: boolean
   clientName?: boolean
+  clientEmail?: boolean
+  clientPhone?: boolean
+  clientAddress?: boolean
   timezone?: boolean
   locale?: boolean
   videoBudgetXaf?: boolean
@@ -1001,6 +1109,9 @@ export type WorkspaceSelectScalar = {
   division?: boolean
   costCentre?: boolean
   clientName?: boolean
+  clientEmail?: boolean
+  clientPhone?: boolean
+  clientAddress?: boolean
   timezone?: boolean
   locale?: boolean
   videoBudgetXaf?: boolean
@@ -1010,7 +1121,7 @@ export type WorkspaceSelectScalar = {
   deletedAt?: boolean
 }
 
-export type WorkspaceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "name" | "slug" | "type" | "division" | "costCentre" | "clientName" | "timezone" | "locale" | "videoBudgetXaf" | "createdAt" | "updatedAt" | "createdBy" | "deletedAt", ExtArgs["result"]["workspace"]>
+export type WorkspaceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "name" | "slug" | "type" | "division" | "costCentre" | "clientName" | "clientEmail" | "clientPhone" | "clientAddress" | "timezone" | "locale" | "videoBudgetXaf" | "createdAt" | "updatedAt" | "createdBy" | "deletedAt", ExtArgs["result"]["workspace"]>
 export type WorkspaceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   tenant?: boolean | Prisma.TenantDefaultArgs<ExtArgs>
   memberships?: boolean | Prisma.Workspace$membershipsArgs<ExtArgs>
@@ -1038,6 +1149,9 @@ export type $WorkspacePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     division: string | null
     costCentre: string | null
     clientName: string | null
+    clientEmail: string | null
+    clientPhone: string | null
+    clientAddress: string | null
     timezone: string
     locale: string
     videoBudgetXaf: number
@@ -1478,6 +1592,9 @@ export interface WorkspaceFieldRefs {
   readonly division: Prisma.FieldRef<"Workspace", 'String'>
   readonly costCentre: Prisma.FieldRef<"Workspace", 'String'>
   readonly clientName: Prisma.FieldRef<"Workspace", 'String'>
+  readonly clientEmail: Prisma.FieldRef<"Workspace", 'String'>
+  readonly clientPhone: Prisma.FieldRef<"Workspace", 'String'>
+  readonly clientAddress: Prisma.FieldRef<"Workspace", 'String'>
   readonly timezone: Prisma.FieldRef<"Workspace", 'String'>
   readonly locale: Prisma.FieldRef<"Workspace", 'String'>
   readonly videoBudgetXaf: Prisma.FieldRef<"Workspace", 'Int'>

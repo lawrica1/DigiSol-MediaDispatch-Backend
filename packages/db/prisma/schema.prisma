@@ -278,6 +278,9 @@ model Workspace {
   division       String?
   costCentre     String?       @map("cost_centre")
   clientName     String?       @map("client_name")
+  clientEmail    String?       @map("client_email")
+  clientPhone    String?       @map("client_phone")
+  clientAddress  String?       @map("client_address")
   timezone       String        @default("Africa/Douala")
   locale         String        @default("en")
   videoBudgetXaf Int           @default(50000) @map("video_budget_xaf")

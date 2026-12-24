@@ -24,6 +24,9 @@ const WorkspaceOut = z
     division: z.string().nullable(),
     costCentre: z.string().nullable(),
     clientName: z.string().nullable(),
+    clientEmail: z.string().nullable(),
+    clientPhone: z.string().nullable(),
+    clientAddress: z.string().nullable(),
     timezone: z.string(),
     locale: z.string(),
     deletedAt: z.date().nullable(),
@@ -37,6 +40,15 @@ const WorkspaceIn = z.object({
   division: z.string().max(60).optional(),
   costCentre: z.string().max(30).optional(),
   clientName: z.string().max(160).optional(),
+  // client contact (Clients › Client Accounts); null clears
+  clientEmail: z.string().trim().pipe(z.email().max(254)).nullable().optional(),
+  clientPhone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9 ()./-]{6,30}$/)
+    .nullable()
+    .optional(),
+  clientAddress: z.string().trim().max(500).nullable().optional(),
   timezone: z.string().max(60).default('Africa/Douala'),
   locale: z.enum(['en', 'fr']).default('en'),
 });
