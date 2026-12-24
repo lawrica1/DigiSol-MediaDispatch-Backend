@@ -18,6 +18,7 @@ const ALLOWED: Record<string, string[]> = {
   ],
   'services/webauthn.ts': ['session', 'user', 'webauthnCredential'],
   'services/oauth.ts': ['oAuthIdentity', 'user'],
+  'routes/auth.ts': ['user'],
   'services/team.ts': ['$transaction', 'invitation', 'session', 'user'],
   'services/audit.ts': ['auditLog'],
   'services/approvals.ts': ['approvalStep'],
