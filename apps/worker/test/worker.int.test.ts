@@ -14,6 +14,7 @@ import { createTestDatabase, type TestDatabase } from '@md/db/testing';
 import { seed, type SeedResult } from '@md/db/seed';
 import {
   createQueues,
+  MemoryMailer,
   platformApps,
   QUEUE,
   runPublishJob,
@@ -185,11 +186,72 @@ describe('worker', () => {
       INSERT INTO webhooks_in (provider, event_id, signature_valid, payload)
       VALUES ('meta', 'evt-1', true, ${JSON.stringify({ object: 'page', entry: [{ id: externalId, changes: [{ field: 'permissions' }] }] })}::jsonb)
       RETURNING id`;
-    expect(await processWebhook({ sysDb }, rows[0]!.id)).toBe('permissions_revoked');
-    expect(await processWebhook({ sysDb }, rows[0]!.id)).toBe('skipped');
+    const notify = {
+      db,
+      log: silent,
+      mailer: new MemoryMailer(),
+      now: () => new Date(),
+      publicWebUrl: 'http://localhost:3000',
+    };
+    expect(await processWebhook({ sysDb, db, notify }, rows[0]!.id)).toBe('permissions_revoked');
+    expect(await processWebhook({ sysDb, db, notify }, rows[0]!.id)).toBe('skipped');
+    const notices = await withTenant(db, s.tenantId, (tx) =>
+      tx.notification.findMany({ where: { event: 'channel.disconnected', link: { contains: channelId } } }),
+    );
+    expect(new Set(notices.map((n) => n.title)).size).toBe(1);
+    expect(notify.mailer.outbox.length).toBeGreaterThan(0);
     const ch = await withTenant(db, s.tenantId, (tx) =>
       tx.channel.findUniqueOrThrow({ where: { id: channelId } }),
     );
     expect(ch.health).toBe('permission_missing');
+  });
+
+  it('warns who can reconnect a channel that cannot be renewed, once per stage', async () => {
+    const [acc] = await connector('facebook').exchangeCode(
+      'sandbox-code',
+      'verifier',
+      apps.context('facebook', media),
+    );
+    const id = await withTenant(db, s.tenantId, async (tx) => {
+      const ch = await tx.channel.create({
+        data: {
+          tenantId: s.tenantId,
+          workspaceId: s.workspaceIds.technology!,
+          platform: 'facebook',
+          externalAccountId: acc!.auth.externalAccountId,
+          name: 'Expiring Page',
+          tokenExpiresAt: new Date(Date.now() + 3 * 86_400_000),
+        },
+      });
+      await storeChannelAuth(tx, keys, s.tenantId, ch.id, acc!.auth);
+      return ch.id;
+    });
+    const mailer = new MemoryMailer();
+    const d: MaintenanceDeps = {
+      ...deps,
+      notify: { db, log: silent, mailer, now: () => new Date(), publicWebUrl: 'http://localhost:3000' },
+    };
+    const titles = () =>
+      withTenant(db, s.tenantId, async (tx) =>
+        [
+          ...new Set(
+            (await tx.notification.findMany({ where: { link: { contains: id } } })).map((n) => n.title),
+          ),
+        ].sort(),
+      );
+    await refreshTokens(d);
+    await refreshTokens(d); // the hourly run does not repeat the notice
+    expect(await titles()).toEqual(['"Expiring Page" disconnects within a week']);
+    const ch = await withTenant(db, s.tenantId, (tx) => tx.channel.findUniqueOrThrow({ where: { id } }));
+    expect(ch.health).toBe('expiring');
+    const sent = mailer.outbox.length;
+    expect(sent).toBeGreaterThan(0);
+    await sysDb.$executeRaw`UPDATE channels SET token_expires_at = now() + interval '12 hours' WHERE id = ${id}::uuid`;
+    await refreshTokens(d);
+    expect(await titles()).toEqual([
+      '"Expiring Page" disconnects within a day',
+      '"Expiring Page" disconnects within a week',
+    ]);
+    expect(mailer.outbox.length).toBeGreaterThan(sent);
   });
 });

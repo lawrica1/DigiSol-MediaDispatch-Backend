@@ -441,6 +441,31 @@ export async function removeMember(ctx: AppContext, scope: TenantScope, actor: A
   });
 }
 
+/** Ends every session a member holds in this organisation, on every device, keeping their membership (ASVS 5.0 V7.4.5). */
+export async function signOutMember(ctx: AppContext, scope: TenantScope, actor: Actor, membershipId: string) {
+  const userId = await withTenant(ctx.db, scope.tenantId, async (tx) => {
+    const m = await tx.membership.findFirst({ where: { id: membershipId } });
+    if (!m) throw new AppError('not_found');
+    assertWithinScope(scope, m.workspaceId);
+    assertCanAssign(scope, m.role as Role);
+    return m.userId;
+  });
+  const { count } = await ctx.sysDb.session.updateMany({
+    where: { userId, tenantId: scope.tenantId, revokedAt: null },
+    data: { revokedAt: ctx.now() },
+  });
+  await audit(ctx.sysDb, ctx.log, {
+    tenantId: scope.tenantId,
+    actorId: actor.userId,
+    actorType: 'user',
+    action: 'member.signed_out',
+    entityType: 'membership',
+    entityId: membershipId,
+    data: { sessions: count },
+    ...actor.meta,
+  });
+}
+
 // ───────────────────────────── Sessions and devices ─────────────────────────────
 
 export async function listSessions(ctx: AppContext, userId: string, currentSessionId: string) {

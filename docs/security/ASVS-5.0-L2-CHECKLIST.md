@@ -13,8 +13,8 @@ Status meanings:
 
 | Status | Requirements |
 |---|---:|
-| Met | 202 |
-| Partly met | 7 |
+| Met | 203 |
+| Partly met | 6 |
 | Production step | 3 |
 | Not applicable | 41 |
 | **Total** | **253** |
@@ -25,7 +25,6 @@ Status meanings:
 |---|---|---|
 | V6.2.12 | Partly met | HIBP k-anonymity check; if the service cannot be reached the password is accepted (fail-open by design so sign-up keeps working; logged). |
 | V6.4.4 | Partly met | Lost factor: recovery codes (argon2id, single use); otherwise runbook R8: identity checked by staff, approved by a second person, then `reset-mfa` removes all factors, ends sessions, forces a new set-up and writes the audit log (`packages/db/src/reset-mfa.ts`, integration test). Identity proofing itself is a staffed step. |
-| V7.4.5 | Partly met | Owners remove a member (sessions end); Super Admin can suspend an organisation. A one-click "sign this person out everywhere" for admins is not built. |
 | V12.1.1 | Production step | Cloudflare edge set to TLS 1.2 minimum, TLS 1.3 on (runbook step); Caddy defaults to TLS 1.2+ when it terminates TLS. |
 | V12.1.2 | Production step | Cloudflare "Modern" cipher profile (runbook step); Caddy defaults are modern AEAD suites. |
 | V12.2.2 | Production step | Publicly trusted certificates from Cloudflare (or Let's Encrypt via Caddy). |
@@ -344,7 +343,7 @@ Status meanings:
 | V7.4.2 | 1 | Verify that the application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company). | Met | 3.7: removing someone's last membership revokes their sessions in that organisation at once (integration test); deleted users are refused at refresh. |
 | V7.4.3 | 2 | Verify that the application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor (including password change via reset or recovery and, if present, an MFA settings update). | Met | Password change ends every other session. |
 | V7.4.4 | 2 | Verify that all pages that require authentication have easy and visible access to logout functionality. | Met | Sign-out in the header of every signed-in page. |
-| V7.4.5 | 2 | Verify that application administrators are able to terminate active sessions for an individual user or for all users. | Partly met | Owners remove a member (sessions end); Super Admin can suspend an organisation. A one-click "sign this person out everywhere" for admins is not built. |
+| V7.4.5 | 2 | Verify that application administrators are able to terminate active sessions for an individual user or for all users. | Met | Owners and admins can sign one member out of the organisation on every device (People › Sign out everywhere, `POST /api/members/{id}/sign-out`, audited as `member.signed_out`; `apps/api/test/team.int.test.ts`); removing a member also ends their sessions; Super Admin can suspend a whole organisation. |
 
 ### V7.5 Defenses Against Session Abuse
 

@@ -29,7 +29,7 @@ import {
   VideoSettings,
   videoChecks,
 } from './storyboard.js';
-import { encodePreset, finishMaster, joinClips, stillToClip, withTmp } from './video-tools.js';
+import { encodePreset, finishMaster, fpath, joinClips, stillToClip, withTmp } from './video-tools.js';
 import { speak, voiceTrack } from './voice.js';
 
 const SIZE: Record<string, [number, number]> = {
@@ -146,7 +146,7 @@ async function sandboxClip(out: string, s: Scene, W: number, H: number, dir: str
       '-i',
       `gradients=s=${W}x${H}:c0=0x3d3d7b:c1=0x32a2db:c2=0x70c7e9:speed=0.02:d=${s.seconds.toFixed(2)}:r=25`,
       '-vf',
-      `drawtext=fontfile='${font}':textfile='${txt}':fontcolor=white:fontsize=${size}:line_spacing=${Math.round(size / 3)}:box=1:boxcolor=0x20262e@0.6:boxborderw=${Math.round(size / 2)}:x=(w-text_w)/2:y=h*0.12,format=yuv420p`,
+      `drawtext=fontfile='${fpath(font)}':textfile='${fpath(txt)}':fontcolor=white:fontsize=${size}:line_spacing=${Math.round(size / 3)}:box=1:boxcolor=0x20262e@0.6:boxborderw=${Math.round(size / 2)}:x=(w-text_w)/2:y=h*0.12,format=yuv420p`,
       '-t',
       s.seconds.toFixed(2),
       '-c:v',

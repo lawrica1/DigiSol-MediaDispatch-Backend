@@ -5,9 +5,19 @@
 import { connector, isConnectorError, type PlatformId } from '@md/connectors';
 import type { KeyRing } from '@md/core/crypto';
 import { withTenant, type Db } from '@md/db';
-import { emit, loadChannelAuth, storeChannelAuth, type PlatformApps, type Queues } from '@md/publishing';
+import {
+  emit,
+  loadChannelAuth,
+  notifyEvent,
+  storeChannelAuth,
+  type Notice,
+  type NotifyDeps,
+  type PlatformApps,
+  type Queues,
+} from '@md/publishing';
 import type { MediaReader } from '@md/connectors';
 import type { Redis } from 'ioredis';
+import { membersWith } from './engage.js';
 
 export interface MaintenanceDeps {
   db: Db;
@@ -17,6 +27,8 @@ export interface MaintenanceDeps {
   media: MediaReader;
   queues: Pick<Queues, 'publish'>;
   redis?: Pick<Redis, 'publish'>;
+  /** Tells people about channels that are about to stop posting. Left out, channels are only flagged. */
+  notify?: NotifyDeps;
   now?: () => Date;
   log: { info(o: object, m: string): void; warn(o: object, m: string): void };
 }
@@ -52,19 +64,53 @@ export async function reconcile(d: MaintenanceDeps): Promise<{ released: number;
   return { released: released.length, retriggered: due.length };
 }
 
-interface ChannelRow {
+export interface ChannelRow {
   id: string;
   tenant_id: string;
   workspace_id: string;
   platform: PlatformId;
+  name: string;
+  health: string;
   token_expires_at: Date | null;
+}
+
+export const disconnected = (ch: ChannelRow): Omit<Notice, 'link'> => ({
+  event: 'channel.disconnected',
+  severity: 'critical',
+  title: `"${ch.name}" is disconnected`,
+  body: `The connection to the ${ch.platform} account "${ch.name}" no longer works. Posts to it will fail until you reconnect it in Channels.`,
+});
+
+/**
+ * Tells the people who can reconnect a channel that it is about to stop posting, or has. No second notice with the
+ * same title goes out for this channel after `since`, so an hourly job warns once per stage.
+ */
+export async function warnChannel(
+  d: Pick<MaintenanceDeps, 'db' | 'notify'>,
+  ch: ChannelRow,
+  n: Omit<Notice, 'link'>,
+  since?: Date,
+) {
+  if (!d.notify) return;
+  const link = `/channels/channel-health?channel=${ch.id}`;
+  const base = await withTenant(d.db, ch.tenant_id, async (tx) => {
+    const sent =
+      since &&
+      (await tx.notification.findFirst({
+        where: { tenantId: ch.tenant_id, event: n.event, title: n.title, link, createdAt: { gte: since } },
+        select: { id: true },
+      }));
+    return sent ? null : membersWith(tx, ch.tenant_id, ch.workspace_id, 'channel:connect');
+  });
+  if (base) await notifyEvent(d.notify, ch.tenant_id, ch.workspace_id, base, { ...n, link });
 }
 
 /** Refreshes tokens that expire within 7 days; marks the rest expiring (7 days, 1 day) or reconnect-needed. */
 export async function refreshTokens(d: MaintenanceDeps): Promise<{ refreshed: number; flagged: number }> {
   const now = d.now?.() ?? new Date();
   const rows = await d.sysDb.$queryRaw<ChannelRow[]>`
-    SELECT id, tenant_id, workspace_id, platform::text AS platform, token_expires_at FROM channels
+    SELECT id, tenant_id, workspace_id, platform::text AS platform, name, health::text AS health, token_expires_at
+      FROM channels
      WHERE deleted_at IS NULL AND token_expires_at IS NOT NULL AND token_expires_at < now() + interval '7 days'
      LIMIT 1000`;
   let refreshed = 0;
@@ -116,6 +162,21 @@ export async function refreshTokens(d: MaintenanceDeps): Promise<{ refreshed: nu
         id: ch.id,
         status: health,
       });
+      // The warning window opened 7 days before this token expires: older notices were about an earlier token.
+      const since = new Date((ch.token_expires_at?.getTime() ?? now.getTime()) - 8 * DAY);
+      await warnChannel(
+        d,
+        ch,
+        health === 'reconnect_needed'
+          ? disconnected(ch)
+          : {
+              event: 'channel.expiring',
+              severity: days <= 1 ? 'critical' : 'warning',
+              title: `"${ch.name}" disconnects within a ${days <= 1 ? 'day' : 'week'}`,
+              body: `The connection to the ${ch.platform} account "${ch.name}" expires in ${days} day(s) and could not be renewed automatically. Reconnect it in Channels so scheduled posts keep going out.`,
+            },
+        since,
+      );
       flagged++;
     }
   }
@@ -129,7 +190,8 @@ export async function refreshTokens(d: MaintenanceDeps): Promise<{ refreshed: nu
 export async function healthChecks(d: MaintenanceDeps): Promise<number> {
   const now = d.now?.() ?? new Date();
   const rows = await d.sysDb.$queryRaw<ChannelRow[]>`
-    SELECT id, tenant_id, workspace_id, platform::text AS platform, token_expires_at FROM channels
+    SELECT id, tenant_id, workspace_id, platform::text AS platform, name, health::text AS health, token_expires_at
+      FROM channels
      WHERE deleted_at IS NULL AND (last_health_at IS NULL OR last_health_at < now() - interval '6 hours')
        AND coalesce((capabilities->>'sample')::boolean, false) = false
      ORDER BY last_health_at NULLS FIRST LIMIT 500`;
@@ -156,6 +218,8 @@ export async function healthChecks(d: MaintenanceDeps): Promise<number> {
       id: ch.id,
       status: h.health,
     });
+    if ((h.health === 'reconnect_needed' || h.health === 'permission_missing') && ch.health !== h.health)
+      await warnChannel(d, ch, disconnected(ch));
     n++;
   }
   return n;

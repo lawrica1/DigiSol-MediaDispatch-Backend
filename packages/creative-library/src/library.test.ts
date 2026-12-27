@@ -360,7 +360,7 @@ describe('low-bandwidth export', () => {
       targetMb: 0.5,
       hasAudio: false,
     });
-    expect(two.pass1).toContain('/dev/null');
+    expect(two.pass1!.slice(-3)).toEqual(['-f', 'null', '-']);
     expect(two.args).toContain('-an');
     expect(two.warning).toMatch(/floor/);
     expect(two.args.join(' ')).not.toMatch(/[;&|`$]/);

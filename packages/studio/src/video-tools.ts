@@ -15,7 +15,7 @@ export async function withTmp<T>(fn: (dir: string) => Promise<T>): Promise<T> {
 }
 
 /** Escapes a path for an FFmpeg filter argument (inside single quotes). */
-const fpath = (p: string) => p.replace(/\\/g, '/').replace(/'/g, "'\\''").replace(/:/g, '\\:');
+export const fpath = (p: string) => p.replace(/\\/g, '/').replace(/'/g, "'\\''").replace(/:/g, '\\:');
 
 /**
  * A still frame as a clip with a slow push-in (Ken Burns), at 25 fps. Used for template video frames and template

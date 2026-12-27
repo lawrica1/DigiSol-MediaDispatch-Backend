@@ -3,7 +3,10 @@
  * by hand so chains are visible, reads at most maxBytes of each page, and never leaves the start origin except to check
  * that external links answer (optional, HEAD only).
  */
-import * as cheerio from 'cheerio';
+import { selectAll, selectOne } from 'css-select';
+import { textContent } from 'domutils';
+import type { AnyNode, Element } from 'domhandler';
+import { parseDocument } from 'htmlparser2';
 import robotsParser from 'robots-parser';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -104,36 +107,39 @@ export function parsePage(
   url: string,
   origin: string,
 ): Omit<Page, 'status' | 'redirects' | 'contentType' | 'bytes' | 'depth'> {
-  const $ = cheerio.load(html);
+  const doc = parseDocument(html);
+  const all = (sel: string) => selectAll<AnyNode, Element>(sel, doc);
+  const attr = (sel: string, name: string) => selectOne<AnyNode, Element>(sel, doc)?.attribs[name] ?? null;
   const text = (s: string) => s.replace(/\s+/g, ' ').trim();
-  const titleEl = $('head > title').first();
+  // the page title, not an inline SVG's <title> (head may be omitted, so "head > title" would miss it)
+  const titleEl = selectOne<AnyNode, Element>('title:not(svg title)', doc);
   // nosemgrep -- reviewed: name is a fixed internal meta name
-  const meta = (name: string) => $(`meta[name="${name}" i]`).attr('content') ?? null;
+  const meta = (name: string) => attr(`meta[name="${name}" i]`, 'content');
   const og: Record<string, string> = {};
-  $('meta[property^="og:"]').each((_, el) => {
-    const p = $(el).attr('property');
-    const c = $(el).attr('content');
+  for (const el of all('meta[property^="og:"]')) {
+    const p = el.attribs.property;
+    const c = el.attribs.content;
     if (p && c) og[p] = c;
-  });
+  }
   const links: PageLink[] = [];
-  $('a[href]').each((_, el) => {
-    const href = normUrl($(el).attr('href')!, url);
-    if (!href) return;
+  for (const el of all('a[href]')) {
+    const href = normUrl(el.attribs.href!, url);
+    if (!href) continue;
     links.push({
       href,
       internal: new URL(href).origin === origin,
-      nofollow: /\bnofollow\b/i.test($(el).attr('rel') ?? ''),
+      nofollow: /\bnofollow\b/i.test(el.attribs.rel ?? ''),
     });
-  });
+  }
   const images: PageImage[] = [];
-  $('img').each((_, el) => {
-    const src = $(el).attr('src');
-    if (src) images.push({ src: normUrl(src, url) ?? src, alt: $(el).attr('alt') ?? null });
-  });
+  for (const el of all('img')) {
+    const src = el.attribs.src;
+    if (src) images.push({ src: normUrl(src, url) ?? src, alt: el.attribs.alt ?? null });
+  }
   const jsonLdTypes: string[] = [];
-  $('script[type="application/ld+json"]').each((_, el) => {
+  for (const el of all('script[type="application/ld+json"]')) {
     try {
-      const j = JSON.parse($(el).text()) as unknown;
+      const j = JSON.parse(textContent(el)) as unknown;
       for (const node of Array.isArray(j) ? j : [j]) {
         const t = (node as { '@type'?: unknown })['@type'];
         for (const x of Array.isArray(t) ? t : [t]) if (typeof x === 'string') jsonLdTypes.push(x);
@@ -141,26 +147,23 @@ export function parsePage(
     } catch {
       jsonLdTypes.push('invalid');
     }
-  });
+  }
   const insecureResources: string[] = [];
   if (url.startsWith('https:'))
-    $('img[src], script[src], link[rel="stylesheet"][href], iframe[src]').each((_, el) => {
-      const s = $(el).attr('src') ?? $(el).attr('href') ?? '';
+    for (const el of all('img[src], script[src], link[rel="stylesheet"][href], iframe[src]')) {
+      const s = el.attribs.src ?? el.attribs.href ?? '';
       if (/^http:\/\//i.test(s)) insecureResources.push(s);
-    });
-  const canonical = $('link[rel="canonical"]').attr('href');
+    }
+  const canonical = attr('link[rel="canonical"]', 'href');
   return {
     url,
-    title: titleEl.length ? text(titleEl.text()) : null,
+    title: titleEl ? text(textContent(titleEl)) : null,
     metaDescription: meta('description') === null ? null : text(meta('description')!),
     canonical: canonical ? normUrl(canonical, url) : null,
     robots: meta('robots'),
-    lang: $('html').attr('lang') ?? null,
+    lang: attr('html', 'lang'),
     viewport: meta('viewport') !== null,
-    h1: $('h1')
-      // nosemgrep -- reviewed: el is a parsed element, not a selector string
-      .map((_, el) => text($(el).text()))
-      .get(),
+    h1: all('h1').map((el) => text(textContent(el))),
     images,
     links,
     og,
