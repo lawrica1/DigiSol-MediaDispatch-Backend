@@ -281,6 +281,31 @@ describe('invitations and members', () => {
     });
     expect(live).toBe(0);
   });
+
+  it('lets an admin sign a member out everywhere while keeping their membership', async () => {
+    const phone = await signIn(h, 'creator@demo.example.com');
+    const laptop = await signIn(h, 'creator@demo.example.com');
+    phone.workspaceId = h.seed.workspaceIds.technology;
+    const members = (await owner.get('/api/members').expect(200)).body as {
+      membershipId: string;
+      email: string;
+      role: string;
+    }[];
+    const ownerM = members.find((m) => m.role === 'tenant_owner')!;
+    await phone.post(`/api/members/${ownerM.membershipId}/sign-out`, {}).expect(403); // creators cannot
+    const m = members.find((x) => x.email === 'creator@demo.example.com')!;
+    await owner.post(`/api/members/${m.membershipId}/sign-out`, {}).expect(204);
+    expect((await phone.get('/api/me')).status).toBe(401);
+    expect((await laptop.get('/api/me')).status).toBe(401);
+    expect((await owner.get('/api/members').expect(200)).body).toContainEqual(
+      expect.objectContaining({ membershipId: m.membershipId }),
+    );
+    await (await signIn(h, 'creator@demo.example.com')).get('/api/me').expect(200); // can sign back in
+    const log = (await owner.get('/api/audit-log?action=member.signed_out').expect(200)).body as {
+      entityId: string;
+    }[];
+    expect(log[0]?.entityId).toBe(m.membershipId);
+  });
 });
 
 describe('audit trail', () => {

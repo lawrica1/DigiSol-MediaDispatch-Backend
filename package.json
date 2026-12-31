@@ -16,6 +16,7 @@
     "test:integration": "turbo run test:integration --concurrency=1",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "postinstall": "node infra/scripts/c2pa-native.mjs",
     "db:migrate": "pnpm --filter @md/db migrate:deploy",
     "db:seed": "pnpm --filter @md/db seed",
     "infra:up": "docker compose -f infra/docker-compose.dev.yml up -d",

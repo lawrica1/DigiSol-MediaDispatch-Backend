@@ -170,7 +170,7 @@ const events = (
 ) => emitFromWorker(admin, tenantId, type, data);
 
 // Plan, engage, measure (3.4)
-const notify: NotifyDeps = {
+const notify: NotifyDeps = (deps.notify = {
   db,
   log,
   mailer,
@@ -178,7 +178,7 @@ const notify: NotifyDeps = {
   now: () => new Date(),
   publicWebUrl: config.PUBLIC_WEB_URL,
   mailDelivers: true,
-};
+});
 const engage: ReportDeps = {
   db,
   keys,
@@ -241,7 +241,7 @@ const workers = [
   new Worker<MailPayload>(QUEUE.mail, (job) => mailer.send(job.data), { connection, prefix, concurrency: 4 }),
   new Worker<WebhookPayload>(
     QUEUE.webhooks,
-    (job) => processWebhook({ sysDb, db, growth: growthHooks }, job.data.webhookId),
+    (job) => processWebhook({ sysDb, db, notify, growth: growthHooks }, job.data.webhookId),
     {
       connection,
       prefix,

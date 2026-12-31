@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { probe, run } from '@md/media';
 import type { TtsConfig } from './deps.js';
 import type { VoiceProvider } from './pricing.js';
+import { fpath } from './video-tools.js';
 
 export interface VoiceClip {
   path: string;
@@ -38,7 +39,7 @@ export async function speak(
       '-f',
       'lavfi',
       '-i',
-      `flite=textfile='${txt.replace(/'/g, "'\\''")}':voice=slt`,
+      `flite=textfile='${fpath(txt)}':voice=slt`,
       '-ar',
       '48000',
       '-ac',

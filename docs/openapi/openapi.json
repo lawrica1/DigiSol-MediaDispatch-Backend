@@ -4110,6 +4110,48 @@
         }
       }
     },
+    "/api/members/{id}/sign-out": {
+      "post": {
+        "summary": "Sign a member out of this organisation on every device (their membership stays)",
+        "tags": [
+          "Team"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invitations": {
       "get": {
         "summary": "Pending invitations",

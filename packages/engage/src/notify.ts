@@ -23,6 +23,7 @@ export const NOTIFY_EVENTS = {
   'inbox.assigned': { group: 'inbox', email: false, critical: false },
   'inbox.reply_failed': { group: 'inbox', email: false, critical: false },
   'inbox.sla_breach': { group: 'inbox', email: true, critical: false },
+  'channel.expiring': { group: 'channels', email: true, critical: false },
   'channel.disconnected': { group: 'channels', email: true, critical: true },
   'report.ready': { group: 'reports', email: false, critical: false },
   'mention.received': { group: 'inbox', email: false, critical: false },

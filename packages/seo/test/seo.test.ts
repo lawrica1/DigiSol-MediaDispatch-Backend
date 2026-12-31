@@ -91,6 +91,10 @@ describe('crawler on the fixture website', () => {
     expect(p.links).toEqual([]);
     expect(p.images).toEqual([]);
     expect(p.title).toBeNull();
+    // head may be omitted; an inline SVG's <title> is not the page title
+    const o = (h: string) => parsePage(h, 'http://h.example/', 'http://h.example').title;
+    expect(o('<svg><title>icon</title></svg><title> Page </title>')).toBe('Page');
+    expect(o('<body><svg><title>icon</title></svg></body>')).toBeNull();
     expect(normUrl('mailto:a@b.example')).toBeNull();
     expect(normUrl('::bad')).toBeNull();
     expect(normUrl('/x#y', 'https://h.example/')).toBe('https://h.example/x');

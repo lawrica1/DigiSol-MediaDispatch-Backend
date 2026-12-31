@@ -249,6 +249,15 @@ export function teamRouter(ctx: AppContext): Router {
     handler: async ({ params }, req) => team.removeMember(ctx, req.scope!, actor(req), params.id),
   });
   route(r, P, {
+    method: 'post',
+    path: '/members/:id/sign-out',
+    summary: 'Sign a member out of this organisation on every device (their membership stays)',
+    tags: ['Team'],
+    middleware: [...scoped, requirePermission('member:manage')],
+    params: Id,
+    handler: async ({ params }, req) => team.signOutMember(ctx, req.scope!, actor(req), params.id),
+  });
+  route(r, P, {
     method: 'get',
     path: '/invitations',
     summary: 'Pending invitations',

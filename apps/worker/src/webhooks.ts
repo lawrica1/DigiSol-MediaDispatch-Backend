@@ -7,13 +7,17 @@
 import { whatsappWebhookItems } from '@md/connectors';
 import type { Db } from '@md/db';
 import type { WebhookEvent } from '@md/payments';
+import type { NotifyDeps } from '@md/publishing';
 import { fileItems } from './engage.js';
+import { disconnected, warnChannel, type ChannelRow } from './maintenance.js';
 
 export interface WebhookDeps {
   sysDb: Db;
   /** md_app connection for filing inbox messages under RLS (omit to only mark events). */
   db?: Db;
   now?: () => Date;
+  /** Tells who can reconnect a channel that lost its permission (needs `db`). */
+  notify?: NotifyDeps;
   /** 3.5: payment callbacks and SMS reports (see growth.ts) */
   growth?: {
     payment(ev: WebhookEvent): Promise<string>;
@@ -62,9 +66,13 @@ export async function processWebhook(d: WebhookDeps, webhookId: string): Promise
     );
     for (const e of revoked) {
       if (!e.id) continue;
-      await d.sysDb.$executeRaw`
+      // Only channels not flagged yet come back, so a repeated event does not repeat the notice.
+      const flagged = await d.sysDb.$queryRaw<ChannelRow[]>`
         UPDATE channels SET health = 'permission_missing', health_detail = 'Permission removed on the platform. Reconnect.', last_health_at = now()
-         WHERE external_account_id = ${e.id} AND deleted_at IS NULL`;
+         WHERE external_account_id = ${e.id} AND deleted_at IS NULL AND health <> 'permission_missing'
+        RETURNING id, tenant_id, workspace_id, platform::text AS platform, name, health::text AS health, token_expires_at`;
+      if (d.db)
+        for (const ch of flagged) await warnChannel({ db: d.db, notify: d.notify }, ch, disconnected(ch));
       action = 'permissions_revoked';
     }
   }
